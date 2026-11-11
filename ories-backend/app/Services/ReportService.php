@@ -215,6 +215,7 @@ class ReportService
             ->map(fn (Certificate $c) => [
                 'serial_no' => $c->serial_no,
                 'issued_at' => $c->issued_at?->toDateString(),
+                'semester' => $c->semester_label,
                 'recipient' => $c->recipient->name,
                 'type' => ucfirst($c->type),
                 'purpose' => ucfirst($c->purpose ?? ''),
@@ -226,7 +227,7 @@ class ReportService
 
         return [
             'columns' => $this->columns([
-                'serial_no' => 'Serial No.', 'issued_at' => 'Date Issued', 'recipient' => 'Recipient', 'type' => 'Type',
+                'serial_no' => 'Serial No.', 'issued_at' => 'Date Issued', 'semester' => 'Semester', 'recipient' => 'Recipient', 'type' => 'Type',
                 'purpose' => 'Purpose', 'project' => 'Record', 'office' => 'Office', 'issued_by' => 'Issued By',
             ]),
             'rows' => $rows,
@@ -306,35 +307,16 @@ class ReportService
     {
         $offices = $filters['office'] ?? null ? [$filters['office']] : ($user->office && $user->hasRole('staff', 'director') ? [$user->office] : User::OFFICES);
         $year = (int) ($filters['year'] ?? $to->year);
-        $yearFrom = CarbonImmutable::create($year)->startOfYear();
-        $yearTo = $yearFrom->endOfYear();
 
         $rows = [];
         foreach ($offices as $office) {
-            $scoped = [...$filters, 'office' => $office];
-            $projects = $this->baseProjects($user, $scoped)->get(['id', 'stage', 'proposed_at', 'completed_at']);
-            $outcomes = $this->baseOutcomes($user, $scoped)->whereBetween('date', [$yearFrom, $yearTo])->get(['type', 'indexing']);
-            $targets = Target::where('year', $year)->where('office', $office)->pluck('value', 'metric');
-
-            $actual = [
-                'proposals' => $projects->filter(fn ($p) => $p->proposed_at?->betweenIncluded($yearFrom, $yearTo))->count(),
-                'ongoing' => $projects->where('stage', 'ongoing')->count(),
-                'completed' => $projects->filter(fn ($p) => $p->completed_at?->betweenIncluded($yearFrom, $yearTo))->count(),
-                'publications' => $outcomes->where('type', 'publication')->count(),
-                'scopus' => $outcomes->where('type', 'publication')->where('indexing', 'scopus')->count(),
-                'commercialization' => $outcomes->where('type', 'commercialization')->count(),
-                'policy' => $outcomes->where('type', 'policy')->count(),
-                'technology_transfer' => $outcomes->where('type', 'technology_transfer')->count(),
-            ];
-
-            foreach (Target::METRICS as $metric) {
-                $target = $targets[$metric] ?? null;
+            foreach ($this->targetProgress($user, $office, $year, $filters) as $metric) {
                 $rows[] = [
                     'office' => ucfirst($office),
-                    'metric' => ucwords(str_replace('_', ' ', $metric)),
-                    'target' => $target,
-                    'accomplished' => $actual[$metric],
-                    'rate' => $target ? round($actual[$metric] / $target * 100, 1).'%' : '—',
+                    'metric' => $metric['label'],
+                    'target' => $metric['target'],
+                    'accomplished' => $metric['actual'],
+                    'rate' => $metric['rate'] !== null ? $metric['rate'].'%' : '—',
                 ];
             }
         }
@@ -347,6 +329,40 @@ class ReportService
             'rows' => $rows,
             'totals' => null,
         ];
+    }
+
+    /**
+     * One office's targets for a year against what its verified records accomplished, within the user's scope.
+     *
+     * @return list<array{metric: string, label: string, target: ?int, actual: int, rate: ?float}>
+     */
+    public function targetProgress(User $user, string $office, int $year, array $filters = []): array
+    {
+        $scoped = [...$filters, 'office' => $office];
+        $yearFrom = CarbonImmutable::create($year)->startOfYear();
+        $yearTo = $yearFrom->endOfYear();
+        $projects = $this->baseProjects($user, $scoped)->get(['id', 'stage', 'proposed_at', 'completed_at']);
+        $outcomes = $this->baseOutcomes($user, $scoped)->whereBetween('date', [$yearFrom, $yearTo])->get(['type', 'indexing']);
+        $targets = Target::where('year', $year)->where('office', $office)->pluck('value', 'metric');
+
+        $actual = [
+            'proposals' => $projects->filter(fn ($p) => $p->proposed_at?->betweenIncluded($yearFrom, $yearTo))->count(),
+            'ongoing' => $projects->where('stage', 'ongoing')->count(),
+            'completed' => $projects->filter(fn ($p) => $p->completed_at?->betweenIncluded($yearFrom, $yearTo))->count(),
+            'publications' => $outcomes->where('type', 'publication')->count(),
+            'scopus' => $outcomes->where('type', 'publication')->where('indexing', 'scopus')->count(),
+            'commercialization' => $outcomes->where('type', 'commercialization')->count(),
+            'policy' => $outcomes->where('type', 'policy')->count(),
+            'technology_transfer' => $outcomes->where('type', 'technology_transfer')->count(),
+        ];
+
+        return array_map(fn (string $metric) => [
+            'metric' => $metric,
+            'label' => $metric === 'scopus' ? 'Scopus-Indexed Publications' : ucwords(str_replace('_', ' ', $metric)),
+            'target' => isset($targets[$metric]) ? (int) $targets[$metric] : null,
+            'actual' => $actual[$metric],
+            'rate' => !empty($targets[$metric]) ? round($actual[$metric] / $targets[$metric] * 100, 1) : null,
+        ], Target::METRICS);
     }
 
     private function ched(User $user, array $filters, CarbonImmutable $from, CarbonImmutable $to): array

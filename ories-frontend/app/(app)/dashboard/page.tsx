@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/hooks';
 import { formatDate, OFFICE_LABELS, roleLabel } from '@/lib/format';
 import type { Office, Project, Stage, VerificationStatus } from '@/lib/types';
+import { ExecutivePanel, TargetProgress, type ExecutiveData, type TargetProgressData } from '@/components/DashboardPanels';
 import { Alert, ButtonLink, Card, Loading, Modal, OfficeBadge, PageHeader, StageBadge, VerificationBadge } from '@/components/ui';
 
 interface Stat {
@@ -24,6 +25,8 @@ interface Dashboard {
     by_campus: { campus_id: number; campus: string; total: number }[];
     trend: { year: number; proposals: number; completed: number }[];
     tasks: { label: string; value: number; link: string; tone?: 'red' }[];
+    targets: TargetProgressData | null;
+    executive: ExecutiveData | null;
     recent: (Pick<Project, 'id' | 'title' | 'office' | 'updated_at'> & { stage: Stage; verification_status: VerificationStatus; lead?: { name: string } })[];
 }
 
@@ -85,6 +88,10 @@ export default function DashboardPage() {
                     ))}
                 </div>
             )}
+
+            {data.targets && <TargetProgress data={data.targets} />}
+
+            {data.executive && <ExecutivePanel data={data.executive} />}
 
             <div className="grid gap-6 lg:grid-cols-3">
                 <Card title="Records by office">

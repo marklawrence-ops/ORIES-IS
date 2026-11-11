@@ -99,6 +99,18 @@ class User extends Authenticatable
     }
 
     /**
+     * The office director, the Vice President, and the system administrator issue certificates.
+     */
+    public function canIssueCertificates(?string $office = null): bool
+    {
+        if ($this->hasRole('vp') || $this->canManageUsers()) {
+            return true;
+        }
+
+        return $this->hasRole('director') && ($this->office === null || $office === null || $this->office === $office);
+    }
+
+    /**
      * Only the technical staff (staff not assigned to one office) administer accounts.
      */
     public function canManageUsers(): bool

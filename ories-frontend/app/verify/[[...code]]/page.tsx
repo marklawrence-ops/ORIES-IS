@@ -51,6 +51,7 @@ export default function VerifyCertificatePage() {
                         <dt className="text-gray-500">Record</dt><dd className="col-span-2">{cert.project?.title}</dd>
                         <dt className="text-gray-500">Office</dt><dd className="col-span-2">{cert.project ? OFFICE_LABELS[cert.project.office] : ''}</dd>
                         <dt className="text-gray-500">Issued</dt><dd className="col-span-2">{formatDate(cert.issued_at)} by {cert.issuer?.name}</dd>
+                        {cert.semester_label && <><dt className="text-gray-500">Semester</dt><dd className="col-span-2">{cert.semester_label}</dd></>}
                     </dl>
                 </Card>
             )}

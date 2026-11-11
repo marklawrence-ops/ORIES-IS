@@ -10,6 +10,7 @@ use App\Models\Target;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\MovStorage;
+use App\Support\Semester;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 
@@ -196,11 +197,14 @@ class DemoDataSeeder extends Seeder
         ];
         foreach ($issuedFor as $i => [$title, $email, $type, $purpose]) {
             $project = Project::where('title', $title)->first();
+            // The last one dates from the previous semester so the semester filter has something to show
+            $issuedAt = $i === 2 ? now()->subMonths(6) : now()->subDays(20 - $i);
             Certificate::create([
                 'project_id' => $project->id, 'user_id' => $users[$email]->id, 'type' => $type, 'purpose' => $purpose,
                 'status' => 'issued', 'serial_no' => 'ORIES-'.strtoupper(substr($project->office, 0, 3)).'-'.$year.'-'.str_pad((string) ($i + 1), 4, '0', STR_PAD_LEFT),
                 'verification_code' => strtoupper(substr(md5($title.$email), 0, 12)),
-                'issued_by' => $director($project->office)->id, 'issued_at' => now()->subDays(20 - $i),
+                'issued_by' => $director($project->office)->id, 'issued_at' => $issuedAt,
+                ...Semester::fromDate($issuedAt),
             ]);
         }
         Certificate::create([

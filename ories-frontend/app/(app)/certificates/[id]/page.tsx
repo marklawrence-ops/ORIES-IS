@@ -55,7 +55,9 @@ export default function CertificatePrintPage() {
                         {relevantOutcomes.map((o) => <li key={o.id}>{OUTCOME_LABELS[o.type]}: {o.title}{o.venue ? `, ${o.venue}` : ''} ({formatDate(o.date)})</li>)}
                     </ul>
                 )}
-                <p className="mt-6 text-sm text-gray-700">Given this {formatDate(c.issued_at)} at Eastern Visayas State University, Tacloban City.</p>
+                <p className="mt-6 text-sm text-gray-700">
+                    Given this {formatDate(c.issued_at)}{c.semester_label ? `, during the ${c.semester_label.replace(', AY ', ' of Academic Year ')},` : ''} at Eastern Visayas State University, Tacloban City.
+                </p>
 
                 <div className="mt-16 inline-block border-t border-gray-800 px-10 pt-1">
                     <p className="font-semibold uppercase text-gray-900">{c.issuer?.name}</p>

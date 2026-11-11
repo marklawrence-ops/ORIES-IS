@@ -52,6 +52,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/certificates', [CertificateController::class, 'index']);
     Route::post('/certificates', [CertificateController::class, 'store']);
     Route::get('/certificates/{certificate}', [CertificateController::class, 'show']);
+    Route::post('/certificates/issue-batch', [CertificateController::class, 'issueBatch']);
     Route::post('/certificates/{certificate}/issue', [CertificateController::class, 'issue']);
     Route::post('/certificates/{certificate}/decline', [CertificateController::class, 'decline']);
 

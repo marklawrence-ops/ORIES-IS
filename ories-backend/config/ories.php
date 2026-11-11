@@ -36,6 +36,13 @@ return [
     // Submissions waiting longer than this many working days are highlighted and remind the verifiers
     'verify_within_days' => (int) env('ORIES_VERIFY_WITHIN_DAYS', 5),
 
+    // Month each academic term begins (1 = January). The academic year starts with the first semester.
+    'semester_starts' => [
+        'first' => (int) env('ORIES_FIRST_SEMESTER_MONTH', 8),
+        'second' => (int) env('ORIES_SECOND_SEMESTER_MONTH', 1),
+        'midyear' => (int) env('ORIES_MIDYEAR_MONTH', 6),
+    ],
+
     'mail_notifications' => (bool) env('ORIES_MAIL_NOTIFICATIONS', false),
 
     // Password given to every seeded account; always override it on a server reachable from the Internet

@@ -49,7 +49,7 @@ class CertificateTest extends TestCase
         $this->postJson('/api/certificates', ['project_id' => $project->id, 'type' => 'completion', 'purpose' => 'reclassification'])->assertUnprocessable();
         $certificate = Certificate::firstOrFail();
 
-        foreach (['faculty@evsu.edu.ph', 'staff.research@evsu.edu.ph', 'director.extension@evsu.edu.ph', 'vp@evsu.edu.ph'] as $email) {
+        foreach (['faculty@evsu.edu.ph', 'staff.research@evsu.edu.ph', 'director.extension@evsu.edu.ph', 'oup@evsu.edu.ph'] as $email) {
             $this->actingAsUser($email);
             $this->postJson("/api/certificates/{$certificate->id}/issue")->assertForbidden();
         }

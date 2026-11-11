@@ -151,6 +151,10 @@ export interface Certificate {
     serial_no: string | null;
     verification_code: string | null;
     issued_at: string | null;
+    academic_year: string | null;
+    semester: 'first' | 'second' | 'midyear' | null;
+    semester_label: string | null;
+    can_decide?: boolean;
     decision_remarks: string | null;
     created_at: string;
     recipient?: PersonRef;

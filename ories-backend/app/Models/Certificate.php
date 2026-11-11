@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\Semester;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -22,14 +24,24 @@ class Certificate extends Model
         'verification_code',
         'issued_by',
         'issued_at',
+        'academic_year',
+        'semester',
         'decision_remarks',
     ];
+
+    protected $appends = ['semester_label'];
 
     protected function casts(): array
     {
         return [
             'issued_at' => 'datetime',
         ];
+    }
+
+    // For example "First Semester, AY 2026–2027"
+    protected function semesterLabel(): Attribute
+    {
+        return Attribute::get(fn () => Semester::label($this->academic_year, $this->semester));
     }
 
     public function project(): BelongsTo

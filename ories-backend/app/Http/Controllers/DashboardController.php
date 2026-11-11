@@ -7,6 +7,8 @@ use App\Models\Project;
 use App\Models\ProjectOutcome;
 use App\Models\ProjectUpdate;
 use App\Models\User;
+use App\Services\ReportService;
+use App\Support\Semester;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,6 +19,8 @@ use Illuminate\Http\Request;
  */
 class DashboardController extends Controller
 {
+    public function __construct(private ReportService $reports) {}
+
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -65,6 +69,8 @@ class DashboardController extends Controller
                 ->get(),
             'trend' => $this->trend($user),
             'tasks' => $this->tasks($user),
+            'targets' => $this->targets($user),
+            'executive' => $this->executive($user),
             // Submitters also see their own pending records; everyone else sees only verified ones
             'recent' => Project::query()->visibleTo($user)->withinScopeOf($user)
                 ->when(! $user->canSubmit(), fn (Builder $q) => $q->verified())
@@ -125,6 +131,130 @@ class DashboardController extends Controller
         ])->all();
     }
 
+    /**
+     * This year's office targets against verified accomplishments, for office staff, directors, and leadership.
+     */
+    private function targets(User $user): ?array
+    {
+        if (! $user->hasRole('staff', 'director', 'vp', 'oup')) {
+            return null;
+        }
+
+        $year = now()->year;
+        $offices = $user->office && $user->hasRole('staff', 'director') ? [$user->office] : User::OFFICES;
+
+        return [
+            'year' => $year,
+            // Share of the year already gone, so progress can be read against the expected pace
+            'elapsed' => round(now()->dayOfYear / (now()->isLeapYear() ? 366 : 365) * 100, 1),
+            'can_edit' => $user->hasRole('staff', 'director'),
+            'offices' => collect($offices)->map(function (string $office) use ($user, $year) {
+                $metrics = collect($this->reports->targetProgress($user, $office, $year))->filter(fn ($m) => $m['target'] !== null)->values();
+                $withTargets = $metrics->filter(fn ($m) => $m['target'] > 0);
+
+                return [
+                    'office' => $office,
+                    'metrics' => $metrics,
+                    // Average completion, each indicator capped at 100% so one overshoot cannot hide a shortfall
+                    'overall' => $withTargets->isEmpty() ? null : round($withTargets->avg(fn ($m) => min(100, $m['rate'])), 1),
+                ];
+            })->values(),
+        ];
+    }
+
+    /**
+     * University-wide figures for the Vice President and the Office of the University President.
+     */
+    private function executive(User $user): ?array
+    {
+        if (! $user->hasRole('vp', 'oup')) {
+            return null;
+        }
+
+        $yearStart = now()->startOfYear();
+        $term = Semester::current();
+        $verified = fn () => Project::query()->verified();
+        $outcomesThisYear = ProjectOutcome::query()
+            ->whereHas('project', fn (Builder $q) => $q->verified())
+            ->where('project_outcomes.date', '>=', $yearStart)
+            ->join('projects', 'projects.id', '=', 'project_outcomes.project_id')
+            ->selectRaw('projects.office, project_outcomes.type, COUNT(*) as total')
+            ->groupBy('projects.office', 'project_outcomes.type')
+            ->get();
+        $pendingByOffice = ProjectUpdate::query()->where('project_updates.status', 'pending')
+            ->join('projects', 'projects.id', '=', 'project_updates.project_id')
+            ->selectRaw('projects.office, COUNT(*) as total, SUM(CASE WHEN project_updates.created_at < ? THEN 1 ELSE 0 END) as late', [ProjectUpdate::waitingCutoff()])
+            ->groupBy('projects.office')->get()->keyBy('office');
+        $certificatesByOffice = Certificate::query()->where('certificates.status', 'issued')
+            ->where('certificates.academic_year', $term['academic_year'])->where('certificates.semester', $term['semester'])
+            ->join('projects', 'projects.id', '=', 'certificates.project_id')
+            ->selectRaw('projects.office, COUNT(*) as total')->groupBy('projects.office')->pluck('total', 'office');
+
+        $offices = collect(User::OFFICES)->map(function (string $office) use ($verified, $yearStart, $outcomesThisYear, $pendingByOffice, $certificatesByOffice) {
+            $outcomes = $outcomesThisYear->where('office', $office);
+
+            return [
+                'office' => $office,
+                'records' => $verified()->where('office', $office)->count(),
+                'ongoing' => $verified()->where('office', $office)->where('stage', 'ongoing')->count(),
+                'completed_this_year' => $verified()->where('office', $office)->where('completed_at', '>=', $yearStart)->count(),
+                'publications_this_year' => (int) $outcomes->where('type', 'publication')->sum('total'),
+                'utilization_this_year' => (int) $outcomes->whereIn('type', ['commercialization', 'policy', 'technology_transfer'])->sum('total'),
+                'ongoing_budget' => (float) $verified()->where('office', $office)->where('stage', 'ongoing')->sum('budget'),
+                'pending' => (int) ($pendingByOffice[$office]->total ?? 0),
+                'waiting_too_long' => (int) ($pendingByOffice[$office]->late ?? 0),
+                'overdue' => Project::query()->where('office', $office)->pastEndDate()->count(),
+                'certificates_this_term' => (int) ($certificatesByOffice[$office] ?? 0),
+            ];
+        })->values();
+
+        // How quickly submissions were decided over the last 90 days
+        $decided = ProjectUpdate::query()->whereIn('status', ['verified', 'returned'])
+            ->where('reviewed_at', '>=', now()->subDays(90))->get(['status', 'created_at', 'reviewed_at']);
+        $lastMonth = $decided->filter(fn ($u) => $u->reviewed_at->greaterThanOrEqualTo(now()->subDays(30)));
+
+        $terms = collect(Semester::recent(4))->map(fn (array $t) => [
+            ...$t,
+            'issued' => Certificate::where('status', 'issued')->where('academic_year', $t['academic_year'])->where('semester', $t['semester'])->count(),
+        ]);
+
+        $topUnits = Project::query()->verified()->whereNotNull('projects.unit_id')->whereIn('projects.stage', ['ongoing', 'completed'])
+            ->join('units', 'units.id', '=', 'projects.unit_id')
+            ->join('campuses', 'campuses.id', '=', 'units.campus_id')
+            ->selectRaw("units.id as unit_id, units.name as unit, units.code as code, campuses.name as campus, units.campus_id as campus_id,
+                SUM(CASE WHEN projects.stage = 'ongoing' THEN 1 ELSE 0 END) as ongoing,
+                SUM(CASE WHEN projects.stage = 'completed' THEN 1 ELSE 0 END) as completed, COUNT(*) as total")
+            ->groupBy('units.id', 'units.name', 'units.code', 'campuses.name', 'units.campus_id')
+            ->orderByDesc('total')->orderBy('units.name')->limit(5)->toBase()->get()
+            ->map(fn ($u) => [
+                'unit_id' => (int) $u->unit_id, 'unit' => $u->unit, 'code' => $u->code, 'campus' => $u->campus, 'campus_id' => (int) $u->campus_id,
+                'ongoing' => (int) $u->ongoing, 'completed' => (int) $u->completed, 'total' => (int) $u->total,
+            ]);
+
+        return [
+            'offices' => $offices,
+            'verification' => [
+                'pending' => $offices->sum('pending'),
+                'waiting_too_long' => $offices->sum('waiting_too_long'),
+                'verified_30_days' => $lastMonth->where('status', 'verified')->count(),
+                'returned_30_days' => $lastMonth->where('status', 'returned')->count(),
+                'average_days' => $decided->isEmpty() ? null
+                    : round($decided->avg(fn ($u) => abs($u->created_at->diffInMinutes($u->reviewed_at)) / 1440), 1),
+            ],
+            'certificates' => [
+                'term' => Semester::label($term['academic_year'], $term['semester']),
+                'terms' => $terms,
+                'requested' => Certificate::where('status', 'requested')->count(),
+            ],
+            'top_units' => $topUnits,
+            'recent_outcomes' => ProjectOutcome::query()
+                ->whereHas('project', fn (Builder $q) => $q->verified())
+                ->with('project:id,title,office')
+                ->orderByDesc('date')->orderByDesc('id')->limit(6)
+                ->get(['id', 'project_id', 'type', 'title', 'venue', 'indexing', 'date']),
+        ];
+    }
+
     private function tasks(User $user): array
     {
         $tasks = [];
@@ -142,11 +272,11 @@ class DashboardController extends Controller
                 'tone' => 'red',
             ];
         }
-        if ($user->hasRole('director')) {
+        if ($user->canIssueCertificates()) {
             $tasks[] = [
                 'label' => 'Certificate requests',
                 'value' => Certificate::where('status', 'requested')
-                    ->whereHas('project', fn (Builder $q) => $user->office ? $q->where('office', $user->office) : $q)->count(),
+                    ->whereHas('project', fn (Builder $q) => $user->hasRole('director') && $user->office ? $q->where('office', $user->office) : $q)->count(),
                 'link' => '/certificates?status=requested',
             ];
         }

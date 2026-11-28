@@ -10,7 +10,7 @@ import { Alert, Button, Card, Field, Input, PageHeader, Select } from '@/compone
 
 const TYPES = [
     { key: 'summary', label: 'Accomplishment summary', hint: 'Counts per year, quarter, or month: proposals, ongoing, completed, publications, Scopus, utilization, certificates.' },
-    { key: 'projects', label: 'List of records', hint: 'Every verified research, innovation, and extension record active in the period.' },
+    { key: 'projects', label: 'List of records', hint: 'Every verified record active in the period.' },
     { key: 'outcomes', label: 'Publications and utilization', hint: 'Publications (with indexing and citations), commercialization, policy adoption, technology transfer.' },
     { key: 'ipcr', label: 'Individual accomplishments (IPCR)', hint: 'Per-faculty counts to support Individual Performance Commitment and Review.' },
     { key: 'opcr', label: 'Office targets vs. accomplishments (OPCR)', hint: 'Compares each office’s yearly targets with verified accomplishments.' },
@@ -98,10 +98,12 @@ export default function ReportsPage() {
                     )}
                 </div>
                 <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-                    <Select value={filters.office} onChange={(e) => set('office', e.target.value)}>
-                        <option value="">All offices</option>
-                        {lookups?.offices.map((o) => <option key={o} value={o}>{OFFICE_LABELS[o]}</option>)}
-                    </Select>
+                    {(lookups?.offices.length ?? 0) > 1 && (
+                        <Select value={filters.office} onChange={(e) => set('office', e.target.value)}>
+                            <option value="">All offices</option>
+                            {lookups?.offices.map((o) => <option key={o} value={o}>{OFFICE_LABELS[o]}</option>)}
+                        </Select>
+                    )}
                     {!hasRole('faculty') && (
                         <>
                             <Select value={filters.campus_id} onChange={(e) => setFilters((f) => ({ ...f, campus_id: e.target.value, unit_id: '' }))}>
@@ -154,7 +156,7 @@ function ReportView({ report }: { report: Report }) {
     };
 
     return (
-        <div className="print-area rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+        <div className="print-area rounded-lg border bg-card p-6 shadow-sm">
             <div className="mb-4 text-center">
                 <p className="text-xs uppercase tracking-widest text-gray-500">Eastern Visayas State University · ORIES</p>
                 <h2 className="text-xl font-bold text-gray-900">{report.title}</h2>

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { formatDate, formatPeso, INDEXING_LABELS, METRIC_LABELS, OFFICE_LABELS, OUTCOME_LABELS } from '@/lib/format';
+import { formatDate, formatPeso, INDEXING_LABELS, OFFICE_LABELS, OUTCOME_LABELS } from '@/lib/format';
 import type { Office } from '@/lib/types';
 import { Card } from '@/components/ui';
 
@@ -79,7 +79,7 @@ export function TargetProgress({ data }: { data: TargetProgressData }) {
                                         return (
                                             <li key={m.metric}>
                                                 <div className="flex justify-between text-sm">
-                                                    <span>{METRIC_LABELS[m.metric] ?? m.label}</span>
+                                                    <span>{m.label}</span>
                                                     <span><strong>{m.actual}</strong> / {m.target}{m.rate !== null && <span className={`ml-2 text-xs ${t.text}`}>{m.rate}%</span>}</span>
                                                 </div>
                                                 <div className="relative mt-1 h-2 rounded bg-gray-100">
@@ -238,7 +238,7 @@ function Tile({ label, value, hint, href, tone }: { label: string; value: number
             {hint && <p className="text-xs text-gray-500">{hint}</p>}
         </>
     );
-    const cls = 'rounded-lg border border-gray-200 bg-white p-4 shadow-sm';
+    const cls = 'rounded-lg border bg-card p-4 shadow-sm';
 
     return href ? <Link href={href} className={`${cls} hover:border-brand-500`}>{body}</Link> : <div className={cls}>{body}</div>;
 }

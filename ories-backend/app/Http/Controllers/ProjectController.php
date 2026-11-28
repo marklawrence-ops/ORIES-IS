@@ -35,7 +35,7 @@ class ProjectController extends Controller
         $user = $request->user();
         $filters = $request->validate([
             'q' => 'nullable|string|max:255',
-            'office' => ['nullable', Rule::in(User::OFFICES)],
+            'office' => ['nullable', Rule::in(User::offices())],
             'stage' => ['nullable', Rule::in(Project::STAGES)],
             'verification_status' => 'nullable|in:pending,verified,returned',
             'campus_id' => 'nullable|integer',
@@ -435,7 +435,7 @@ class ProjectController extends Controller
     {
         return [
             'title' => 'required|string|max:255',
-            'office' => ['required', Rule::in(User::OFFICES)],
+            'office' => ['required', Rule::in(User::offices())],
             'abstract' => 'nullable|string|max:5000',
             'keywords' => 'nullable|string|max:255',
             'funding_source' => 'nullable|string|max:255',

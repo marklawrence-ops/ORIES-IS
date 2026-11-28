@@ -89,7 +89,7 @@ class UserController extends Controller
             'password' => [$user ? 'nullable' : 'required', Password::min(8)],
             'role' => ['required', Rule::in(User::ROLES)],
             'employee_type' => 'nullable|in:teaching,non_teaching',
-            'office' => ['nullable', Rule::in(User::OFFICES)],
+            'office' => ['nullable', Rule::in(User::offices())],
             'position' => 'nullable|string|max:255',
             'campus_id' => 'nullable|integer|exists:campuses,id',
             'unit_id' => 'nullable|integer|exists:units,id',

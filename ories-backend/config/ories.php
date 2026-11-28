@@ -2,6 +2,17 @@
 
 return [
 
+    // ORIES offices this installation serves, comma-separated. The study covers the Research office; the
+    // Innovation and Extension offices are supported by the same code and are enabled by adding them here.
+    'offices' => array_values(array_filter(array_map('trim', explode(',', (string) env('ORIES_OFFICES', 'research'))))),
+
+    // Success indicators each office sets yearly targets for (see Target::LABELS for how each is counted)
+    'target_metrics' => [
+        'research' => ['proposals', 'ongoing', 'completed', 'presentations', 'publications', 'scopus', 'citations', 'utilized'],
+        'innovation' => ['proposals', 'ongoing', 'completed', 'publications', 'scopus', 'commercialization', 'policy', 'technology_transfer'],
+        'extension' => ['proposals', 'ongoing', 'completed', 'publications', 'scopus', 'commercialization', 'policy', 'technology_transfer'],
+    ],
+
     // Jaro-Winkler score at or above which a proposal title is flagged as a possible duplicate
     'duplicate_threshold' => (float) env('ORIES_DUPLICATE_THRESHOLD', 0.85),
 

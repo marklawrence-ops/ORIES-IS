@@ -30,8 +30,8 @@ export default function RegisterPage() {
     };
 
     return (
-        <div className="mx-auto w-full max-w-xl p-6">
-            <h1 className="text-2xl font-bold text-gray-900">Create an ORIES-IS account</h1>
+        <div className="workspace-content mx-auto w-full max-w-xl p-6">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-gray-900">Create an ORIES-IS account</h1>
             <p className="mb-6 text-sm text-gray-600">For EVSU faculty and non-teaching personnel. The ORIES office verifies every account before it can be used.</p>
             {done ? (
                 <Alert tone="green">

@@ -17,7 +17,7 @@ class ReportController extends Controller
     public function types(): JsonResponse
     {
         return response()->json([
-            'types' => collect(ReportService::TYPES)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values(),
+            'types' => collect(ReportService::types())->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values(),
             'ranges' => ReportService::RANGES,
         ]);
     }
@@ -31,7 +31,7 @@ class ReportController extends Controller
             'from' => 'nullable|required_if:range,custom|date',
             'to' => 'nullable|required_if:range,custom|date|after_or_equal:from',
             'group_by' => 'nullable|in:year,quarter,month',
-            'office' => ['nullable', Rule::in(User::OFFICES)],
+            'office' => ['nullable', Rule::in(User::offices())],
             'campus_id' => 'nullable|integer',
             'unit_id' => 'nullable|integer',
             'stage' => 'nullable|string',

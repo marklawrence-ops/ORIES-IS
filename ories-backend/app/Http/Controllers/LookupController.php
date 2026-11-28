@@ -21,14 +21,17 @@ class LookupController extends Controller
     {
         return response()->json([
             'campuses' => Campus::with('units:id,campus_id,name,code,type')->orderBy('id')->get(['id', 'name', 'code']),
-            'offices' => User::OFFICES,
+            'offices' => User::offices(),
             'roles' => User::ROLES,
             'stages' => Project::STAGES,
             'outcome_types' => ProjectOutcome::TYPES,
             'indexing' => ProjectOutcome::INDEXING,
             'certificate_types' => Certificate::TYPES,
             'certificate_purposes' => Certificate::PURPOSES,
-            'target_metrics' => Target::METRICS,
+            // Each enabled office's own success indicators, with their labels
+            'target_metrics' => collect(User::offices())->mapWithKeys(fn (string $office) => [
+                $office => collect(Target::metricsFor($office))->map(fn (string $m) => ['metric' => $m, 'label' => Target::label($m, $office)])->values(),
+            ]),
             'duplicate_threshold' => (float) config('ories.duplicate_threshold'),
         ]);
     }

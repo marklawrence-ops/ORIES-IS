@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import api, { errorMessage } from '@/lib/api';
 import { useLookups } from '@/lib/hooks';
-import { OFFICE_LABELS } from '@/lib/format';
+import { OFFICE_LABELS, officeWork } from '@/lib/format';
 import type { Office, Project } from '@/lib/types';
 import { FileInput } from './Attachments';
 import { DuplicateWarning, MemberPicker, TagPicker, type MemberDraft, type TagDraft } from './ProjectFormParts';
@@ -98,15 +98,15 @@ export default function ProposalForm({ existing, returnRemarks, wasWithdrawn = f
             <Card title={changing ? '1. Record details' : '1. Proposal details'}>
                 <div className="space-y-4">
                     <Field label="Title">
-                        <Input required value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="Full title of the research, innovation, or extension proposal" />
+                        <Input required value={form.title} onChange={(e) => set('title', e.target.value)} placeholder={`Full title of the ${officeWork(lookups?.offices)} proposal`} />
                         {/* A change of details is crosschecked only when the title itself changes */}
                         {(!changing || form.title.trim() !== existing?.title) && <DuplicateWarning title={form.title} ignoreId={existing?.id} />}
                     </Field>
                     <div className="grid gap-4 sm:grid-cols-3">
-                        {!changing && (
+                        {!changing && (lookups?.offices.length ?? 0) > 1 && (
                             <Field label="ORIES office">
                                 <Select value={form.office} onChange={(e) => set('office', e.target.value)}>
-                                    {(lookups?.offices ?? ['research', 'innovation', 'extension']).map((o) => <option key={o} value={o}>{OFFICE_LABELS[o]}</option>)}
+                                    {(lookups?.offices ?? []).map((o) => <option key={o} value={o}>{OFFICE_LABELS[o]}</option>)}
                                 </Select>
                             </Field>
                         )}

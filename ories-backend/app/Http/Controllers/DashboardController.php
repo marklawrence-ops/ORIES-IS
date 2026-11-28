@@ -12,6 +12,7 @@ use App\Support\Semester;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Role-scoped dashboard. Every figure carries the filters needed to drill down
@@ -45,7 +46,8 @@ class DashboardController extends Controller
 
         $people = [];
         if (! $user->hasRole('faculty')) {
-            foreach (['research' => 'Active researchers', 'extension' => 'Active extensionists', 'innovation' => 'Active innovators'] as $office => $label) {
+            $labels = ['research' => 'Active researchers', 'innovation' => 'Active innovators', 'extension' => 'Active extensionists'];
+            foreach (array_intersect_key($labels, array_flip(User::offices())) as $office => $label) {
                 $people[] = [
                     'key' => 'active_'.$office,
                     'label' => $label,
@@ -60,7 +62,7 @@ class DashboardController extends Controller
             'scope' => $this->scopeLabel($user),
             'stats' => $stats,
             'people' => $people,
-            'by_office' => collect(User::OFFICES)->map(fn ($o) => ['office' => $o, 'total' => (int) ($byOffice[$o] ?? 0)]),
+            'by_office' => collect(User::offices())->map(fn ($o) => ['office' => $o, 'total' => (int) ($byOffice[$o] ?? 0)]),
             'by_campus' => $scoped()
                 ->join('campuses', 'campuses.id', '=', 'projects.campus_id')
                 ->selectRaw('campuses.id as campus_id, campuses.name as campus, COUNT(*) as total')
@@ -87,7 +89,7 @@ class DashboardController extends Controller
         $user = $request->user();
         abort_if($user->hasRole('faculty'), 403);
 
-        $office = $request->validate(['office' => 'required|in:research,innovation,extension'])['office'];
+        $office = $request->validate(['office' => ['required', Rule::in(User::offices())]])['office'];
 
         $people = $this->activePeople($user, $office)
             ->with(['unit:id,code,name', 'campus:id,name'])
@@ -141,13 +143,13 @@ class DashboardController extends Controller
         }
 
         $year = now()->year;
-        $offices = $user->office && $user->hasRole('staff', 'director') ? [$user->office] : User::OFFICES;
+        $offices = $user->office && $user->hasRole('staff', 'director') ? [$user->office] : User::offices();
 
         return [
             'year' => $year,
             // Share of the year already gone, so progress can be read against the expected pace
             'elapsed' => round(now()->dayOfYear / (now()->isLeapYear() ? 366 : 365) * 100, 1),
-            'can_edit' => $user->hasRole('staff', 'director'),
+            'can_edit' => $user->hasRole('staff', 'director', 'vp'),
             'offices' => collect($offices)->map(function (string $office) use ($user, $year) {
                 $metrics = collect($this->reports->targetProgress($user, $office, $year))->filter(fn ($m) => $m['target'] !== null)->values();
                 $withTargets = $metrics->filter(fn ($m) => $m['target'] > 0);
@@ -190,7 +192,7 @@ class DashboardController extends Controller
             ->join('projects', 'projects.id', '=', 'certificates.project_id')
             ->selectRaw('projects.office, COUNT(*) as total')->groupBy('projects.office')->pluck('total', 'office');
 
-        $offices = collect(User::OFFICES)->map(function (string $office) use ($verified, $yearStart, $outcomesThisYear, $pendingByOffice, $certificatesByOffice) {
+        $offices = collect(User::offices())->map(function (string $office) use ($verified, $yearStart, $outcomesThisYear, $pendingByOffice, $certificatesByOffice) {
             $outcomes = $outcomesThisYear->where('office', $office);
 
             return [

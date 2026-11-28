@@ -5,7 +5,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import api from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { formatDate, roleLabel } from '@/lib/format';
+import { formatDate, officeTitle, roleLabel } from '@/lib/format';
+import { useLookups } from '@/lib/hooks';
 import type { NotificationItem, Role } from '@/lib/types';
 
 interface NavItem {
@@ -33,7 +34,7 @@ const NAV: { section?: string; items: NavItem[] }[] = [
         section: 'Administration',
         items: [
             { href: '/admin/users', label: 'User Accounts', icon: '◉', adminOnly: true },
-            { href: '/admin/targets', label: 'Office Targets', icon: '◎', roles: ['staff', 'director'] },
+            { href: '/admin/targets', label: 'Office Targets', icon: '◎', roles: ['staff', 'director', 'vp'] },
             { href: '/admin/storage', label: 'Storage & Drive Import', icon: '☁', roles: ['staff'] },
         ],
     },
@@ -43,6 +44,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     const { user, logout, hasRole } = useAuth();
     const pathname = usePathname();
     const [menuOpen, setMenuOpen] = useState(false);
+    const lookups = useLookups();
 
     const isActive = (href: string) => {
         const path = href.split('?')[0];
@@ -52,10 +54,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
     const sidebar = (
         <nav className="flex h-full flex-col">
-            <div className="border-b border-brand-800 px-5 py-4">
+            <div className="border-b border-white/15 px-5 py-5">
                 <Link href="/dashboard" className="block">
-                    <span className="block text-lg font-bold tracking-wide text-white">ORIES-IS</span>
+                    <span className="block font-display text-lg font-extrabold tracking-wide text-white">ORIES-IS</span>
                     <span className="block text-xs text-brand-100">Eastern Visayas State University</span>
+                    <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.14em] text-gold-400">{officeTitle(lookups?.offices)}{lookups?.offices.length === 1 ? ' Office' : ''}</span>
                 </Link>
             </div>
             <div className="flex-1 overflow-y-auto px-3 py-4">
@@ -72,8 +75,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
                                     key={item.href}
                                     href={item.href}
                                     onClick={() => setMenuOpen(false)}
-                                    className={`mb-0.5 flex items-center gap-3 rounded-md px-3 py-2 text-sm ${
-                                        isActive(item.href) ? 'bg-white/15 font-semibold text-white' : 'text-brand-50 hover:bg-white/10'
+                                    className={`mb-0.5 flex items-center gap-3 rounded-xl px-3 py-2 text-sm ${
+                                        isActive(item.href) ? 'bg-white/20 font-semibold text-white shadow-[inset_0_1px_rgba(255,255,255,0.25)]' : 'text-brand-50 hover:bg-white/10'
                                     }`}
                                 >
                                     <span className="w-4 text-center" aria-hidden>{item.icon}</span>
@@ -84,7 +87,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                     );
                 })}
             </div>
-            <div className="border-t border-brand-800 px-5 py-4 text-xs text-brand-100">
+            <div className="border-t border-white/15 px-5 py-4 text-xs text-brand-100">
                 <p className="font-semibold text-white">{user.name}</p>
                 <p>{roleLabel(user.role, user.office)}</p>
                 {user.unit && <p className="truncate">{user.unit.name}</p>}
@@ -98,20 +101,20 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
     return (
         <div className="flex min-h-screen">
-            <aside className="no-print hidden w-64 shrink-0 bg-brand-700 lg:block"><div className="sticky top-0 h-screen">{sidebar}</div></aside>
+            <aside className="workspace-nav no-print hidden w-64 shrink-0 lg:block"><div className="sticky top-0 h-screen">{sidebar}</div></aside>
             {menuOpen && (
                 <div className="no-print fixed inset-0 z-40 lg:hidden" onClick={() => setMenuOpen(false)}>
-                    <div className="absolute inset-0 bg-black/40" />
-                    <aside className="absolute inset-y-0 left-0 w-64 bg-brand-700" onClick={(e) => e.stopPropagation()}>{sidebar}</aside>
+                    <div className="absolute inset-0 bg-[#3d0d15]/30 backdrop-blur-sm" />
+                    <aside className="workspace-nav absolute inset-y-0 left-0 w-64" onClick={(e) => e.stopPropagation()}>{sidebar}</aside>
                 </div>
             )}
             <div className="flex min-w-0 flex-1 flex-col">
-                <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-gray-200 bg-white/95 px-4 py-2 backdrop-blur sm:px-6">
+                <header className="workspace-topbar no-print sticky top-0 z-30 flex items-center justify-between px-4 py-2 sm:px-6">
                     <button className="rounded p-2 text-gray-700 lg:hidden" onClick={() => setMenuOpen(true)} aria-label="Open menu">☰</button>
                     <p className="hidden text-sm text-gray-500 sm:block">Office of Research, Innovation, and Extension Services</p>
                     <NotificationBell />
                 </header>
-                <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">{children}</main>
+                <main className="workspace-content mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">{children}</main>
             </div>
         </div>
     );
@@ -151,7 +154,7 @@ function NotificationBell() {
                 )}
             </button>
             {open && (
-                <div className="absolute right-0 mt-2 w-80 rounded-lg border bg-white shadow-xl">
+                <div className="absolute right-0 mt-2 w-80 overflow-hidden rounded-[20px] border border-white/80 bg-white/85 shadow-2xl backdrop-blur-2xl">
                     <div className="flex items-center justify-between border-b px-4 py-2">
                         <span className="text-sm font-semibold">Notifications</span>
                         {unread > 0 && (

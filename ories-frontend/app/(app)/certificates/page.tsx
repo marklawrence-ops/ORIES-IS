@@ -104,7 +104,7 @@ function CertificateList() {
                     <option value="recipient">Recipient name</option>
                     <option value="record">Record title</option>
                 </Select>
-                {!hasRole('faculty', 'head') && (
+                {!hasRole('faculty', 'head') && (lookups?.offices.length ?? 0) > 1 && (
                     <Select value={office} onChange={filter(setOffice)} aria-label="Office">
                         <option value="">All offices</option>
                         {lookups?.offices.map((o) => <option key={o} value={o}>{OFFICE_LABELS[o]}</option>)}
@@ -118,7 +118,7 @@ function CertificateList() {
             ) : data && (
                 <>
                     <p className="mb-2 text-sm text-gray-600">{data.total} certificate(s)</p>
-                    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+                    <div className="overflow-x-auto rounded-lg border bg-card">
                         <table className="min-w-full divide-y divide-gray-200 text-sm">
                             <thead className="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-600">
                                 <tr>

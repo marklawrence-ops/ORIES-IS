@@ -30,6 +30,8 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="GOOGLE_DRIVE_BACKUP_ENABLED" value="false"/>
         <env name="ORIES_MAIL_NOTIFICATIONS" value="false"/>
+        <!-- The suite exercises all three offices; ResearchScopeAndTargetsTest covers the Research-only default -->
+        <env name="ORIES_OFFICES" value="research,innovation,extension"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>

@@ -236,7 +236,7 @@ export interface Lookups {
     indexing: string[];
     certificate_types: Certificate['type'][];
     certificate_purposes: string[];
-    target_metrics: string[];
+    target_metrics: Partial<Record<Office, { metric: string; label: string }[]>>;
     duplicate_threshold: number;
 }
 

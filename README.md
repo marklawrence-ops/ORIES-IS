@@ -261,6 +261,7 @@ The backend goes to [Laravel Cloud](https://cloud.laravel.com) and the frontend 
    APP_DEBUG=false
    ORIES_MOV_DISK=movs
    ORIES_SEED_PASSWORD=choose-a-strong-password
+   ORIES_OFFICES=research
    FRONTEND_URL=https://your-app.vercel.app
    CORS_ALLOWED_ORIGINS=*
    QUEUE_CONNECTION=database
@@ -270,7 +271,7 @@ The backend goes to [Laravel Cloud](https://cloud.laravel.com) and the frontend 
 
    ```
 
-   Leave `FRONTEND_URL` and `CORS_ALLOWED_ORIGINS` as shown until the frontend exists (step 3 below).
+   Leave `FRONTEND_URL` and `CORS_ALLOWED_ORIGINS` as shown until the frontend exists (step 3 below). `ORIES_OFFICES` lists the ORIES offices the system serves; `research` is the default, and the Innovation and Extension offices are added as `research,innovation,extension`.
 5. **Deploy commands:** make sure the deploy commands include `php artisan migrate --force`, then **Deploy**.
 6. **Load the demo data once:** environment → *Commands* → run
 

@@ -69,16 +69,20 @@ export const PURPOSE_LABELS: Record<string, string> = {
     other: 'Other',
 };
 
-export const METRIC_LABELS: Record<string, string> = {
-    proposals: 'Proposals',
-    ongoing: 'Ongoing',
-    completed: 'Completed',
-    publications: 'Publications',
-    scopus: 'Scopus-indexed publications',
-    commercialization: 'Commercialized',
-    policy: 'Adopted as policy',
-    technology_transfer: 'Technology transfer',
-};
+/** The enabled offices as a title: "Research", or "Research, Innovation, and Extension". */
+export function officeTitle(offices: Office[] | undefined): string {
+    return officeWork(offices, 'and').replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\bAnd\b/, 'and');
+}
+
+/**
+ * The kind of work the enabled offices cover, for sentences such as "Start a research record":
+ * "research" for the Research office alone, "research, innovation, or extension" for all three.
+ */
+export function officeWork(offices: Office[] | undefined, conjunction: 'or' | 'and' = 'or'): string {
+    const names = (offices?.length ? offices : ['research' as Office]).map((o) => OFFICE_LABELS[o].toLowerCase());
+    if (names.length === 1) return names[0];
+    return `${names.slice(0, -1).join(', ')}${names.length > 2 ? ',' : ''} ${conjunction} ${names[names.length - 1]}`;
+}
 
 export function formatDate(value: string | null | undefined, withTime = false): string {
     if (!value) return '—';

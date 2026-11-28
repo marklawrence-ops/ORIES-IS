@@ -7,42 +7,94 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
+/**
+ * Yearly office targets. The Vice President for ORIES assigns each office's targets; the office's staff and
+ * director may raise an assigned target but not lower it, and set their own where none was assigned.
+ */
 class TargetController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $user = $request->user();
         $year = (int) ($request->validate(['year' => 'nullable|integer|min:1990|max:2100'])['year'] ?? now()->year);
+        $saved = Target::with('updater:id,name')->where('year', $year)->get()->groupBy('office');
 
-        return response()->json([
-            'year' => $year,
-            'targets' => Target::where('year', $year)->get(['office', 'metric', 'value']),
-        ]);
+        $offices = collect(User::offices())->map(fn (string $office) => [
+            'office' => $office,
+            'can_assign' => $user->canAssignTargets(),
+            'can_raise' => $user->canSetOfficeTargets($office),
+            'metrics' => collect(Target::metricsFor($office))->map(function (string $metric) use ($saved, $office) {
+                $target = $saved->get($office)?->firstWhere('metric', $metric);
+
+                return [
+                    'metric' => $metric,
+                    'label' => Target::label($metric, $office),
+                    'assigned' => $target?->assigned_value,
+                    'office_value' => $target?->office_value,
+                    'value' => $target?->value,
+                    'updated_by' => $target?->updater?->name,
+                    'updated_at' => $target?->updated_at,
+                ];
+            })->values(),
+        ])->values();
+
+        return response()->json(['year' => $year, 'offices' => $offices]);
     }
 
     /**
-     * Saves the full set of targets for one office and year.
+     * Saves one office's targets for a year. The VP saves assigned targets; office staff and directors save
+     * their own targets, which may not fall below an assigned one.
      */
     public function save(Request $request): JsonResponse
     {
         $user = $request->user();
-        abort_unless($user->hasRole('staff', 'director'), 403);
-
         $data = $request->validate([
             'year' => 'required|integer|min:1990|max:2100',
-            'office' => ['required', Rule::in(User::OFFICES)],
+            'office' => ['required', Rule::in(User::offices())],
             'targets' => 'required|array',
-            'targets.*' => 'nullable|integer|min:0',
+            'targets.*' => 'nullable|integer|min:0|max:100000',
         ]);
-        abort_unless($user->office === null || $user->office === $data['office'], 403);
+        $office = $data['office'];
+        $assigning = $user->canAssignTargets();
+        abort_unless($assigning || $user->canSetOfficeTargets($office), 403);
 
-        foreach (Target::METRICS as $metric) {
+        $existing = Target::where('year', $data['year'])->where('office', $office)->get()->keyBy('metric');
+        $metrics = Target::metricsFor($office);
+
+        // An office may raise an assigned target but never lower it
+        if (! $assigning) {
+            $errors = [];
+            foreach ($metrics as $metric) {
+                $value = $data['targets'][$metric] ?? null;
+                $assigned = $existing->get($metric)?->assigned_value;
+                if ($assigned !== null && $value !== null && $value < $assigned) {
+                    $errors["targets.$metric"] = Target::label($metric, $office)." cannot be lower than the Vice President's target of $assigned.";
+                }
+            }
+            if ($errors) {
+                throw ValidationException::withMessages($errors);
+            }
+        }
+
+        foreach ($metrics as $metric) {
             $value = $data['targets'][$metric] ?? null;
-            $where = ['year' => $data['year'], 'office' => $data['office'], 'metric' => $metric];
+            $target = $existing->get($metric) ?? new Target(['year' => $data['year'], 'office' => $office, 'metric' => $metric]);
+            $assigning ? $target->assigned_value = $value : $target->office_value = $value;
+            $target->value = Target::effective($target->assigned_value, $target->office_value);
 
-            $value === null
-                ? Target::where($where)->delete()
-                : Target::updateOrCreate($where, ['value' => $value]);
+            if ($target->value === null) {
+                $target->exists && $target->delete();
+
+                continue;
+            }
+            // Only targets that actually changed record who changed them
+            if (! $target->isDirty()) {
+                continue;
+            }
+            $target->updated_by = $user->id;
+            $target->save();
         }
 
         return response()->json(['message' => 'Targets saved.']);

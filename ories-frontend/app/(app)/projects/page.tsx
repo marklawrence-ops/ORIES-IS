@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import { useApi, useLookups } from '@/lib/hooks';
-import { formatDate, INDEXING_LABELS, OFFICE_LABELS, OUTCOME_LABELS, STAGE_LABELS } from '@/lib/format';
+import { formatDate, INDEXING_LABELS, OFFICE_LABELS, officeTitle, OUTCOME_LABELS, STAGE_LABELS } from '@/lib/format';
 import type { Paginated, Project } from '@/lib/types';
 import { Alert, Button, ButtonLink, Card, DeadlineBadge, EmptyState, Input, Loading, OfficeBadge, PageHeader, Pagination, Select, StageBadge, VerificationBadge } from '@/components/ui';
 
@@ -76,7 +76,7 @@ function ProjectSearch() {
     return (
         <div>
             <PageHeader
-                title={activity?.title ?? (isMine ? 'My Records' : 'Research, Innovation, and Extension Records')}
+                title={activity?.title ?? (isMine ? 'My Records' : `${officeTitle(lookups?.offices)} Records`)}
                 description={activity?.description ?? (isMine ? 'Records you lead or are a member of, including those awaiting verification.' : 'Search verified records across EVSU. Unverified records appear only to the people involved and their reviewers.')}
                 actions={hasRole('faculty', 'head') ? <ButtonLink href="/projects/new">+ Submit a proposal</ButtonLink> : undefined}
             />
@@ -89,10 +89,12 @@ function ProjectSearch() {
                         {hasRole('faculty', 'head') && <option value="mine">My records</option>}
                         {!hasRole('faculty') && <option value="responsibility">My area of responsibility</option>}
                     </Select>
-                    <Select value={params.office ?? ''} onChange={(e) => setParam({ office: e.target.value })}>
-                        <option value="">All offices</option>
-                        {lookups?.offices.map((o) => <option key={o} value={o}>{OFFICE_LABELS[o]}</option>)}
-                    </Select>
+                    {(lookups?.offices.length ?? 0) > 1 && (
+                        <Select value={params.office ?? ''} onChange={(e) => setParam({ office: e.target.value })}>
+                            <option value="">All offices</option>
+                            {lookups?.offices.map((o) => <option key={o} value={o}>{OFFICE_LABELS[o]}</option>)}
+                        </Select>
+                    )}
                     <Select value={params.stage ?? ''} onChange={(e) => setParam({ stage: e.target.value })}>
                         <option value="">All stages</option>
                         {lookups?.stages.map((s) => <option key={s} value={s}>{STAGE_LABELS[s]}</option>)}
@@ -133,7 +135,7 @@ function ProjectSearch() {
             ) : data && (
                 <>
                     <p className="mb-2 text-sm text-gray-600">{data.total} record(s)</p>
-                    <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+                    <div className="overflow-hidden rounded-lg border bg-card">
                         <table className="min-w-full divide-y divide-gray-200 text-sm">
                             <thead className="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-600">
                                 <tr>

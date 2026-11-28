@@ -23,7 +23,36 @@ class User extends Authenticatable
 
     public const ROLES = ['faculty', 'head', 'staff', 'director', 'vp', 'oup'];
 
+    // Every office the code supports; offices() lists the ones this installation has enabled
     public const OFFICES = ['research', 'innovation', 'extension'];
+
+    /**
+     * The ORIES offices enabled in config('ories.offices'), in their standard order.
+     *
+     * @return list<string>
+     */
+    public static function offices(): array
+    {
+        $enabled = array_values(array_intersect(self::OFFICES, (array) config('ories.offices')));
+
+        return $enabled ?: ['research'];
+    }
+
+    /**
+     * Whether the Vice President for ORIES may assign office targets (the floor offices can only raise).
+     */
+    public function canAssignTargets(): bool
+    {
+        return $this->hasRole('vp');
+    }
+
+    /**
+     * Office staff and directors set their own office's targets; staff without an office set any office's.
+     */
+    public function canSetOfficeTargets(string $office): bool
+    {
+        return $this->hasRole('staff', 'director') && ($this->office === null || $this->office === $office);
+    }
 
     protected $fillable = [
         'name',

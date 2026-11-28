@@ -33,8 +33,8 @@ export default function VerifyCertificatePage() {
     const cert = result?.certificate;
 
     return (
-        <div className="mx-auto w-full max-w-xl p-6">
-            <h1 className="text-2xl font-bold text-gray-900">Certificate Verification</h1>
+        <div className="workspace-content mx-auto w-full max-w-xl p-6">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-gray-900">Certificate Verification</h1>
             <p className="mb-6 text-sm text-gray-600">Enter the verification code printed on an ORIES-issued certificate.</p>
             <form onSubmit={submit} className="mb-6 flex gap-2">
                 <Input value={input} onChange={(e) => setInput(e.target.value)} placeholder="e.g., 7KQ2M9XA4P1B" className="font-mono uppercase" />

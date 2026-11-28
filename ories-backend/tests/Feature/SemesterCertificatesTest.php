@@ -154,7 +154,8 @@ class SemesterCertificatesTest extends TestCase
         $this->actingAsUser('vp@evsu.edu.ph');
         $dashboard = $this->getJson('/api/dashboard')->assertOk()->json();
         $this->assertSame(['research', 'innovation', 'extension'], array_column($dashboard['targets']['offices'], 'office'));
-        $this->assertFalse($dashboard['targets']['can_edit']);
+        // The VP assigns office targets, so the dashboard offers the targets page
+        $this->assertTrue($dashboard['targets']['can_edit']);
         $research = collect($dashboard['executive']['offices'])->firstWhere('office', 'research');
         $this->assertSame(1, $research['records']);
         $this->assertSame(0, $dashboard['executive']['verification']['pending']);

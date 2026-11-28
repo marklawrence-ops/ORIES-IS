@@ -53,7 +53,7 @@ export default function VerificationQueuePage() {
                     <ul className="space-y-3">
                         {data.data.map((u) => (
                             <li key={u.id}>
-                                <Link href={`/projects/${u.project_id}`} className={`block rounded-lg border bg-white p-4 shadow-sm hover:border-brand-500 ${u.waiting_too_long ? 'border-red-300 border-l-4 border-l-red-500' : 'border-gray-200'}`}>
+                                <Link href={`/projects/${u.project_id}`} className={`block rounded-[18px] border bg-white/60 p-4 shadow-sm backdrop-blur-xl hover:border-brand-500 ${u.waiting_too_long ? 'border-red-300 border-l-4 border-l-red-500' : 'border-gray-200'}`}>
                                     <div className="flex flex-wrap items-start justify-between gap-2">
                                         <div>
                                             <p className="font-medium text-gray-900">{u.project?.title}</p>

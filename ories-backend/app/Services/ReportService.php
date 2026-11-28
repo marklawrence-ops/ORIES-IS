@@ -30,6 +30,21 @@ class ReportService
 
     public const RANGES = ['this_year', 'last_3_years', 'last_5_years', 'last_10_years', 'custom'];
 
+    /**
+     * Report titles, naming only the offices this installation serves (e.g. "List of Research Records").
+     *
+     * @return array<string, string>
+     */
+    public static function types(): array
+    {
+        $names = array_map(fn (string $o) => ucfirst($o), User::offices());
+        $offices = count($names) > 2
+            ? implode(', ', array_slice($names, 0, -1)).', and '.end($names)
+            : implode(' and ', $names);
+
+        return array_merge(self::TYPES, ['projects' => "List of $offices Records"]);
+    }
+
     private const UTILIZATION = ['commercialization', 'policy', 'technology_transfer'];
 
     /**
@@ -52,7 +67,7 @@ class ReportService
         };
 
         return [
-            'title' => self::TYPES[$type],
+            'title' => self::types()[$type],
             ...$report,
             'meta' => [
                 'type' => $type,
@@ -305,7 +320,7 @@ class ReportService
 
     private function opcr(User $user, array $filters, CarbonImmutable $from, CarbonImmutable $to): array
     {
-        $offices = $filters['office'] ?? null ? [$filters['office']] : ($user->office && $user->hasRole('staff', 'director') ? [$user->office] : User::OFFICES);
+        $offices = $filters['office'] ?? null ? [$filters['office']] : ($user->office && $user->hasRole('staff', 'director') ? [$user->office] : User::offices());
         $year = (int) ($filters['year'] ?? $to->year);
 
         $rows = [];
@@ -342,15 +357,21 @@ class ReportService
         $yearFrom = CarbonImmutable::create($year)->startOfYear();
         $yearTo = $yearFrom->endOfYear();
         $projects = $this->baseProjects($user, $scoped)->get(['id', 'stage', 'proposed_at', 'completed_at']);
-        $outcomes = $this->baseOutcomes($user, $scoped)->whereBetween('date', [$yearFrom, $yearTo])->get(['type', 'indexing']);
+        $outcomes = $this->baseOutcomes($user, $scoped)->whereBetween('date', [$yearFrom, $yearTo])->get(['type', 'indexing', 'citations']);
         $targets = Target::where('year', $year)->where('office', $office)->pluck('value', 'metric');
+        $publications = $outcomes->where('type', 'publication');
 
         $actual = [
             'proposals' => $projects->filter(fn ($p) => $p->proposed_at?->betweenIncluded($yearFrom, $yearTo))->count(),
             'ongoing' => $projects->where('stage', 'ongoing')->count(),
             'completed' => $projects->filter(fn ($p) => $p->completed_at?->betweenIncluded($yearFrom, $yearTo))->count(),
-            'publications' => $outcomes->where('type', 'publication')->count(),
-            'scopus' => $outcomes->where('type', 'publication')->where('indexing', 'scopus')->count(),
+            'presentations' => $outcomes->where('type', 'presentation')->count(),
+            'publications' => $publications->count(),
+            'scopus' => $publications->where('indexing', 'scopus')->count(),
+            // Citations recorded on the publications dated within the year
+            'citations' => (int) $publications->sum('citations'),
+            // Outputs put to use: commercialized, adopted as policy, or transferred
+            'utilized' => $outcomes->whereIn('type', ['commercialization', 'policy', 'technology_transfer'])->count(),
             'commercialization' => $outcomes->where('type', 'commercialization')->count(),
             'policy' => $outcomes->where('type', 'policy')->count(),
             'technology_transfer' => $outcomes->where('type', 'technology_transfer')->count(),
@@ -358,11 +379,11 @@ class ReportService
 
         return array_map(fn (string $metric) => [
             'metric' => $metric,
-            'label' => $metric === 'scopus' ? 'Scopus-Indexed Publications' : ucwords(str_replace('_', ' ', $metric)),
+            'label' => Target::label($metric, $office),
             'target' => isset($targets[$metric]) ? (int) $targets[$metric] : null,
             'actual' => $actual[$metric],
             'rate' => !empty($targets[$metric]) ? round($actual[$metric] / $targets[$metric] * 100, 1) : null,
-        ], Target::METRICS);
+        ], Target::metricsFor($office));
     }
 
     private function ched(User $user, array $filters, CarbonImmutable $from, CarbonImmutable $to): array

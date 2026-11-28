@@ -70,7 +70,7 @@ export default function DashboardPage() {
 
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
                 {data.stats.map((stat) => (
-                    <Link key={stat.key} href={recordsLink(stat.filters)} className="group rounded-lg border border-gray-200 bg-white p-4 shadow-sm hover:border-brand-500">
+                    <Link key={stat.key} href={recordsLink(stat.filters)} className="group rounded-lg border bg-card p-4 shadow-sm hover:border-brand-500">
                         <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{stat.label}</p>
                         <p className="mt-1 text-3xl font-bold text-gray-900 group-hover:text-brand-700">{stat.value}</p>
                     </Link>
@@ -80,7 +80,7 @@ export default function DashboardPage() {
             {data.people.length > 0 && (
                 <div className="grid gap-3 sm:grid-cols-3">
                     {data.people.map((p) => (
-                        <button key={p.key} onClick={() => setDrill({ office: p.office, label: p.label })} className="rounded-lg border border-gray-200 bg-white p-4 text-left shadow-sm hover:border-brand-500">
+                        <button key={p.key} onClick={() => setDrill({ office: p.office, label: p.label })} className="rounded-lg border bg-card p-4 text-left shadow-sm hover:border-brand-500">
                             <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{p.label}</p>
                             <p className="mt-1 text-3xl font-bold text-brand-700">{p.value}</p>
                             <p className="text-xs text-gray-500">personnel with verified ongoing {OFFICE_LABELS[p.office].toLowerCase()} work · view list</p>

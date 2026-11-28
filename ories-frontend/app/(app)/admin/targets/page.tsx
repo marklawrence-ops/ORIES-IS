@@ -4,49 +4,93 @@ import { useState } from 'react';
 import api, { errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/hooks';
-import { METRIC_LABELS, OFFICE_LABELS } from '@/lib/format';
+import { formatDate, OFFICE_LABELS } from '@/lib/format';
 import type { Office } from '@/lib/types';
 import { Alert, Button, Card, Field, Input, Loading, PageHeader, Select } from '@/components/ui';
 
-const METRICS = Object.keys(METRIC_LABELS);
+interface TargetMetric {
+    metric: string;
+    label: string;
+    assigned: number | null;
+    office_value: number | null;
+    value: number | null;
+    updated_by: string | null;
+    updated_at: string | null;
+}
 
+interface OfficeTargets {
+    office: Office;
+    can_assign: boolean;
+    can_raise: boolean;
+    metrics: TargetMetric[];
+}
+
+/**
+ * The Vice President for ORIES assigns each office's yearly targets; the office's staff and director may raise
+ * an assigned target but not lower it, and set their own where none was assigned.
+ */
 export default function TargetsPage() {
     const { user, hasRole } = useAuth();
     const [year, setYear] = useState(new Date().getFullYear());
-    const [office, setOffice] = useState<Office>(user.office ?? 'research');
-    const { data, loading } = useApi<{ targets: { office: Office; metric: string; value: number }[] }>('/targets', { year });
+    const { data, loading, reload } = useApi<{ year: number; offices: OfficeTargets[] }>('/targets', { year });
+    const offices = data?.offices ?? [];
+    const [chosen, setChosen] = useState<Office | null>(null);
+    const office = offices.find((o) => o.office === (chosen ?? user.office)) ?? offices[0];
 
-    if (!hasRole('staff', 'director')) return <Alert>Only ORIES staff and directors set office targets.</Alert>;
+    if (!hasRole('staff', 'director', 'vp')) return <Alert>Only the Vice President, ORIES staff, and directors set office targets.</Alert>;
 
-    const initial = Object.fromEntries((data?.targets ?? []).filter((t) => t.office === office).map((t) => [t.metric, String(t.value)]));
+    const assigning = office?.can_assign ?? false;
 
     return (
-        <div className="mx-auto max-w-3xl">
-            <PageHeader title="Office Targets" description="Yearly targets are compared against verified accomplishments in the OPCR report." />
+        <div className="mx-auto max-w-4xl">
+            <PageHeader
+                title="Office Targets"
+                description={assigning
+                    ? 'Assign each office’s yearly targets. The office may raise a target you assign but cannot lower it. Targets are compared with verified accomplishments on the dashboard and in the OPCR report.'
+                    : 'Targets assigned by the Vice President are the minimum for your office; you may raise them, and set your own where none was assigned. Targets are compared with verified accomplishments on the dashboard and in the OPCR report.'}
+            />
             <Card>
-                <div className="mb-4 grid gap-3 sm:grid-cols-2">
+                <div className="mb-5 grid gap-3 sm:grid-cols-2">
                     <Field label="Year"><Input type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} /></Field>
-                    <Field label="Office">
-                        <Select value={office} onChange={(e) => setOffice(e.target.value as Office)} disabled={!!user.office}>
-                            {Object.entries(OFFICE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                        </Select>
-                    </Field>
+                    {offices.length > 1 && (
+                        <Field label="Office">
+                            <Select value={office?.office ?? ''} onChange={(e) => setChosen(e.target.value as Office)} disabled={!assigning && !!user.office}>
+                                {offices.map((o) => <option key={o.office} value={o.office}>{OFFICE_LABELS[o.office]}</option>)}
+                            </Select>
+                        </Field>
+                    )}
                 </div>
-                {loading ? <Loading /> : <TargetForm key={`${year}-${office}`} year={year} office={office} initial={initial} />}
+                {loading || !office ? <Loading /> : (
+                    <TargetForm key={`${year}-${office.office}-${JSON.stringify(office.metrics)}`} year={year} office={office} onSaved={reload} />
+                )}
             </Card>
         </div>
     );
 }
 
-function TargetForm({ year, office, initial }: { year: number; office: Office; initial: Record<string, string> }) {
-    const [values, setValues] = useState<Record<string, string>>(initial);
+function TargetForm({ year, office, onSaved }: { year: number; office: OfficeTargets; onSaved: () => void }) {
+    const assigning = office.can_assign;
+    const editable = assigning || office.can_raise;
+    // The VP edits the assigned figure; the office edits its own figure
+    const own = (m: TargetMetric) => (assigning ? m.assigned : m.office_value);
+    const [values, setValues] = useState<Record<string, string>>(
+        Object.fromEntries(office.metrics.map((m) => [m.metric, own(m) === null ? '' : String(own(m))])),
+    );
     const [message, setMessage] = useState<{ tone: 'green' | 'red'; text: string } | null>(null);
+
+    const tooLow = (m: TargetMetric) => !assigning && m.assigned !== null && values[m.metric] !== '' && Number(values[m.metric]) < m.assigned;
+    const invalid = office.metrics.some(tooLow);
 
     const save = async () => {
         setMessage(null);
         try {
-            await api.put('/targets', { year, office, targets: Object.fromEntries(METRICS.map((m) => [m, values[m] ? Number(values[m]) : null])) });
-            setMessage({ tone: 'green', text: 'Targets saved. They appear in the OPCR report.' });
+            await api.put('/targets', {
+                year,
+                office: office.office,
+                targets: Object.fromEntries(office.metrics.map((m) => [m.metric, values[m.metric] === '' ? null : Number(values[m.metric])])),
+            });
+            setMessage({ tone: 'green', text: 'Targets saved. They appear on the dashboard and in the OPCR report.' });
+            onSaved();
         } catch (err) {
             setMessage({ tone: 'red', text: errorMessage(err) });
         }
@@ -54,15 +98,44 @@ function TargetForm({ year, office, initial }: { year: number; office: Office; i
 
     return (
         <>
-            <div className="grid gap-3 sm:grid-cols-2">
-                {METRICS.map((m) => (
-                    <Field key={m} label={METRIC_LABELS[m]}>
-                        <Input type="number" min="0" value={values[m] ?? ''} onChange={(e) => setValues({ ...values, [m]: e.target.value })} placeholder="No target" />
-                    </Field>
-                ))}
+            <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                    <thead>
+                        <tr className="text-left text-xs uppercase text-gray-500">
+                            <th className="px-3 py-2">Success indicator</th>
+                            <th className="px-3 py-2 text-center">Assigned by VP</th>
+                            <th className="px-3 py-2">{assigning ? 'Assign target' : 'Office target'}</th>
+                            <th className="px-3 py-2 text-center">Effective target</th>
+                            <th className="px-3 py-2">Last changed</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                        {office.metrics.map((m) => (
+                            <tr key={m.metric}>
+                                <td className="px-3 py-2 font-medium text-gray-900">{m.label}</td>
+                                <td className="px-3 py-2 text-center">{m.assigned ?? '—'}</td>
+                                <td className="px-3 py-2">
+                                    <Input
+                                        type="number"
+                                        min={assigning ? 0 : (m.assigned ?? 0)}
+                                        aria-label={m.label}
+                                        value={values[m.metric] ?? ''}
+                                        disabled={!editable}
+                                        onChange={(e) => setValues({ ...values, [m.metric]: e.target.value })}
+                                        placeholder={assigning ? 'No target' : m.assigned !== null ? `${m.assigned} or more` : 'No target'}
+                                        className="max-w-36"
+                                    />
+                                    {tooLow(m) && <span className="mt-1 block text-xs text-red-600">Cannot be lower than {m.assigned}.</span>}
+                                </td>
+                                <td className="px-3 py-2 text-center font-semibold">{m.value ?? '—'}</td>
+                                <td className="px-3 py-2 text-xs text-gray-500">{m.updated_by ? <>{m.updated_by}<br />{formatDate(m.updated_at)}</> : '—'}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
             </div>
             {message && <div className="mt-4"><Alert tone={message.tone}>{message.text}</Alert></div>}
-            <div className="mt-4 flex justify-end"><Button onClick={save}>Save targets</Button></div>
+            {editable && <div className="mt-4 flex justify-end"><Button onClick={save} disabled={invalid}>Save targets</Button></div>}
         </>
     );
 }

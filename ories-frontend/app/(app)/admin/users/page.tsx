@@ -58,7 +58,7 @@ function UserAdmin() {
             {error && <Alert>{error}</Alert>}
             {loading && !data ? <Loading /> : data && (
                 <>
-                    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+                    <div className="overflow-x-auto rounded-lg border bg-card">
                         <table className="min-w-full divide-y divide-gray-200 text-sm">
                             <thead className="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-600">
                                 <tr><th className="px-4 py-3">Name</th><th className="px-4 py-3">Role</th><th className="px-4 py-3">Assignment</th><th className="px-4 py-3">Status</th><th className="px-4 py-3" /></tr>
@@ -129,7 +129,7 @@ function UserModal({ user, onClose, onSaved }: { user: UserAccount | null; onClo
                         <Field label="Office" hint={form.role === 'staff' ? 'Leave blank for technical staff covering all offices' : undefined}>
                             <Select value={form.office} onChange={(e) => set('office', e.target.value)}>
                                 <option value="">All offices</option>
-                                {Object.entries(OFFICE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                                {lookups?.offices.map((o) => <option key={o} value={o}>{OFFICE_LABELS[o]}</option>)}
                             </Select>
                         </Field>
                     ) : (

@@ -114,6 +114,10 @@ class DemoDataSeeder extends Seeder
         ];
 
         foreach ($records as [$title, $office, $leadEmail, $memberEmails, $stage, $proposed, $started, $completed, $funding, $budget, $outcomes, $partner]) {
+            // Records of offices this installation does not serve are left out
+            if (! in_array($office, User::offices(), true)) {
+                continue;
+            }
             $lead = $users[$leadEmail];
             $project = Project::create([
                 'title' => $title,
@@ -193,7 +197,7 @@ class DemoDataSeeder extends Seeder
         $issuedFor = [
             ['Smart Water Quality Monitoring System for Aquaculture Ponds in Dulag, Leyte', 'h.ortega@evsu.edu.ph', 'completion', 'promotion'],
             ['Development of a Low-Cost Seismic Retrofitting Technique for Public School Buildings', 'faculty@evsu.edu.ph', 'participation', 'reclassification'],
-            ['Calamansi-Based Functional Juice Beverage with Extended Shelf Life', 'g.abella@evsu.edu.ph', 'utilization', 'ipcr'],
+            ['Inventory of Endemic Medicinal Plants in Leyte Highlands', 'r.espina@evsu.edu.ph', 'publication', 'ipcr'],
         ];
         foreach ($issuedFor as $i => [$title, $email, $type, $purpose]) {
             $project = Project::where('title', $title)->first();
@@ -213,14 +217,21 @@ class DemoDataSeeder extends Seeder
             'request_remarks' => 'For faculty promotion this semester.',
         ]);
 
-        $targets = [
-            'research' => ['proposals' => 8, 'ongoing' => 6, 'completed' => 4, 'publications' => 5, 'scopus' => 2, 'commercialization' => 0, 'policy' => 1, 'technology_transfer' => 1],
+        // Targets assigned by the Vice President; the Research office raised its publication target
+        $vp = User::where('role', 'vp')->first();
+        $assigned = [
+            'research' => ['proposals' => 8, 'ongoing' => 6, 'completed' => 4, 'presentations' => 3, 'publications' => 5, 'scopus' => 2, 'citations' => 20, 'utilized' => 2],
             'innovation' => ['proposals' => 4, 'ongoing' => 3, 'completed' => 2, 'publications' => 1, 'scopus' => 0, 'commercialization' => 2, 'policy' => 0, 'technology_transfer' => 1],
             'extension' => ['proposals' => 6, 'ongoing' => 4, 'completed' => 4, 'publications' => 0, 'scopus' => 0, 'commercialization' => 0, 'policy' => 0, 'technology_transfer' => 0],
         ];
-        foreach ($targets as $office => $metrics) {
+        $raised = ['research' => ['publications' => 6]];
+        foreach (array_intersect_key($assigned, array_flip(User::offices())) as $office => $metrics) {
             foreach ($metrics as $metric => $value) {
-                Target::updateOrCreate(['year' => $year, 'office' => $office, 'metric' => $metric], ['value' => $value]);
+                $own = $raised[$office][$metric] ?? null;
+                Target::updateOrCreate(['year' => $year, 'office' => $office, 'metric' => $metric], [
+                    'assigned_value' => $value, 'office_value' => $own, 'value' => Target::effective($value, $own),
+                    'updated_by' => $own !== null ? $director($office)?->id : $vp?->id,
+                ]);
             }
         }
     }
@@ -255,12 +266,12 @@ class DemoDataSeeder extends Seeder
         ]);
         $storage->storeContents($pdf, 'Terminal Report - Flood Early Warning App.pdf', 'application/pdf', $ongoing, $u, $ongoing->lead, 'upload');
 
-        $extension = Project::where('title', 'Community-Based Mangrove Rehabilitation and Livelihood Program')->first();
-        $u = $extension->updates()->create([
-            'submitted_by' => $extension->lead_id, 'type' => 'outcome', 'status' => 'pending',
-            'data' => ['type' => 'policy', 'title' => 'Barangay ordinance on mangrove protection zones', 'venue' => 'Barangay 88, San Jose, Tacloban City', 'date' => now()->subDays(12)->toDateString()],
+        $study = Project::where('title', 'Assessment of Microplastic Contamination in Cancabato Bay')->first();
+        $u = $study->updates()->create([
+            'submitted_by' => $study->lead_id, 'type' => 'outcome', 'status' => 'pending',
+            'data' => ['type' => 'presentation', 'title' => 'Microplastic Levels in the Sediments of Cancabato Bay', 'venue' => 'Regional Research Conference, Tacloban City', 'date' => now()->subDays(12)->toDateString()],
         ]);
-        $storage->storeContents($pdf, 'Barangay Ordinance No. 2026-04.pdf', 'application/pdf', $extension, $u, $extension->lead, 'upload');
+        $storage->storeContents($pdf, 'Certificate of Presentation.pdf', 'application/pdf', $study, $u, $study->lead, 'upload');
     }
 
     private function samplePdf(): string

@@ -34,7 +34,7 @@ class CertificateController extends Controller
             'status' => 'nullable|in:requested,issued,declined',
             'q' => 'nullable|string|max:200',
             'type' => ['nullable', Rule::in(Certificate::TYPES)],
-            'office' => ['nullable', Rule::in(User::OFFICES)],
+            'office' => ['nullable', Rule::in(User::offices())],
             'academic_year' => 'nullable|string|max:9',
             'semester' => ['nullable', Rule::in(Semester::TERMS)],
             'sort' => 'nullable|in:newest,oldest,serial,recipient,record',

@@ -56,6 +56,10 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($accounts as [$email, $name, $role, $office, $position, $unitId]) {
+            // Office accounts are created only for the offices this installation serves
+            if ($office !== null && ! in_array($office, User::offices(), true)) {
+                continue;
+            }
             User::updateOrCreate(['email' => $email], [
                 'name' => $name,
                 'password' => config('ories.seed_password'),

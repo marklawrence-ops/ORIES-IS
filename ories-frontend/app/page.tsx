@@ -5,9 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import api, { errorMessage, saveSession } from '@/lib/api';
 import { Alert, Button, Field, Input } from '@/components/ui';
+import { officeWork } from '@/lib/format';
+import { useLookups } from '@/lib/hooks';
 
 export default function LoginPage() {
     const router = useRouter();
+    const lookups = useLookups();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
@@ -30,12 +33,12 @@ export default function LoginPage() {
 
     return (
         <div className="flex min-h-screen flex-col lg:flex-row">
-            <div className="flex flex-col justify-between bg-brand-700 px-8 py-10 text-white lg:w-1/2 lg:px-16">
+            <div className="workspace-nav flex flex-col justify-between px-8 py-10 text-white lg:w-1/2 lg:px-16">
                 <div>
-                    <p className="text-sm font-semibold uppercase tracking-widest text-gold-400">Eastern Visayas State University</p>
-                    <h1 className="mt-4 text-3xl font-bold leading-tight lg:text-4xl">Office of Research, Innovation, and Extension Services Information System</h1>
+                    <p className="font-mono text-xs font-medium uppercase tracking-[0.18em] text-gold-400">Eastern Visayas State University</p>
+                    <h1 className="mt-4 font-display text-3xl font-extrabold leading-tight tracking-tight lg:text-4xl">Office of Research, Innovation, and Extension Services Information System</h1>
                     <p className="mt-4 max-w-md text-brand-100">
-                        Submit, track, and verify research, innovation, and extension records from proposal to publication,
+                        Submit, track, and verify {officeWork(lookups?.offices, 'and')} records from proposal to publication,
                         commercialization, policy, and technology transfer — in one place for all EVSU campuses.
                     </p>
                 </div>
@@ -43,9 +46,9 @@ export default function LoginPage() {
             </div>
 
             <div className="flex flex-1 items-center justify-center p-6">
-                <form onSubmit={handleLogin} className="w-full max-w-sm space-y-5">
+                <form onSubmit={handleLogin} className="glass-panel w-full max-w-sm space-y-5 border p-7">
                     <div>
-                        <h2 className="text-2xl font-bold text-gray-900">Sign in</h2>
+                        <h2 className="font-display text-2xl font-bold tracking-tight text-gray-900">Sign in</h2>
                         <p className="text-sm text-gray-600">Use your EVSU account.</p>
                     </div>
                     {error && <Alert>{error}</Alert>}

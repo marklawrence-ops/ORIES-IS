@@ -18,7 +18,7 @@ class OrgChartController extends Controller
         $active = User::where('status', 'active')->with(['unit:id,name,code', 'campus:id,name'])->get();
         $person = fn (User $u) => ['id' => $u->id, 'name' => $u->name, 'position' => $u->position, 'role' => $u->role];
 
-        $offices = collect(User::OFFICES)->map(fn (string $office) => [
+        $offices = collect(User::offices())->map(fn (string $office) => [
             'id' => 'office-'.$office,
             'type' => 'office',
             'label' => 'Office of '.ucfirst($office).($office === 'extension' ? ' Services' : ''),

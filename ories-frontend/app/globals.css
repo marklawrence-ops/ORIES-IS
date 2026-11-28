@@ -7,6 +7,8 @@
  */
 
 :root {
+  /* DM Sans comes from the Google Fonts stylesheet in app/layout.tsx; the other fonts set their own variables */
+  --font-dm-sans: "DM Sans";
   --font-size: 15px;
   --background: #f5f4f0;
   --foreground: #1c1410;

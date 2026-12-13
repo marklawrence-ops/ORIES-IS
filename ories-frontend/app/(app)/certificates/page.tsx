@@ -40,9 +40,10 @@ function CertificateList() {
     const [status, setStatus] = useState(searchParams.get('status') ?? '');
     const [search, setSearch] = useState('');
     const [q, setQ] = useState('');
-    const [type, setType] = useState('');
+    const [type, setType] = useState(searchParams.get('type') ?? '');
     const [office, setOffice] = useState('');
-    const [term, setTerm] = useState('');
+    // Opened from the dashboard's certificates chart with a semester and type
+    const [term, setTerm] = useState(searchParams.get('academic_year') && searchParams.get('semester') ? `${searchParams.get('academic_year')}|${searchParams.get('semester')}` : '');
     const [sort, setSort] = useState('newest');
     const [page, setPage] = useState(1);
     const [selected, setSelected] = useState<number[]>([]);

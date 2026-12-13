@@ -70,6 +70,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        // Served by /dashboard/layout, not with every account
+        'dashboard_layout',
     ];
 
     protected function casts(): array
@@ -77,6 +79,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'dashboard_layout' => 'array',
         ];
     }
 

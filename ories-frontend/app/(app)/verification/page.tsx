@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/hooks';
@@ -16,7 +17,10 @@ const TABS = [
 
 export default function VerificationQueuePage() {
     const { user, hasRole } = useAuth();
-    const [status, setStatus] = useState<(typeof TABS)[number]['key']>('pending');
+    // The dashboard's turnaround chart opens the decided submissions
+    const requested = useSearchParams().get('status');
+    const initial = TABS.find((t) => t.key === requested)?.key ?? 'pending';
+    const [status, setStatus] = useState<(typeof TABS)[number]['key']>(initial);
     const [page, setPage] = useState(1);
     const { data, error, loading } = useApi<Paginated<ProjectUpdate> & { verify_within_days: number; waiting_too_long: number }>(hasRole('staff', 'director') ? '/verification' : null, { status, page });
 

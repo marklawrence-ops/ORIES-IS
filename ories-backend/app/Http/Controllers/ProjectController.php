@@ -43,6 +43,7 @@ class ProjectController extends Controller
             'outcome' => ['nullable', Rule::in(ProjectOutcome::TYPES)],
             'indexing' => ['nullable', Rule::in(ProjectOutcome::INDEXING)],
             'year' => 'nullable|integer|min:1990|max:2100',
+            'outcome_year' => 'nullable|integer|min:1990|max:2100',
             'member_id' => 'nullable|integer',
             'scope' => 'nullable|in:mine,responsibility,all',
             'activity' => 'nullable|in:awaiting,returned',
@@ -89,15 +90,13 @@ class ProjectController extends Controller
             ->when($filters['campus_id'] ?? null, fn (Builder $q, $v) => $q->where('campus_id', $v))
             ->when($filters['unit_id'] ?? null, fn (Builder $q, $v) => $q->where('unit_id', $v))
             ->when($filters['member_id'] ?? null, fn (Builder $q, $v) => $q->involving(User::findOrFail($v)))
-            ->when($filters['outcome'] ?? null, fn (Builder $q, $v) => $q->whereHas('outcomes', fn (Builder $o) => $o
-                ->where('type', $v)
-                ->when($filters['indexing'] ?? null, fn (Builder $o, $i) => $o->where('indexing', $i))))
-            ->when(! isset($filters['outcome']) && isset($filters['indexing']), fn (Builder $q) => $q
-                ->whereHas('outcomes', fn (Builder $o) => $o->where('indexing', $filters['indexing'])))
-            ->when($filters['year'] ?? null, fn (Builder $q, $y) => $q->where(fn (Builder $w) => $w
-                ->whereYear('proposed_at', $y)
-                ->orWhereYear('start_date', $y)
-                ->orWhereYear('completed_at', $y)));
+            // One outcome must match every outcome filter given, so the list agrees with the dashboard's outcome counts
+            ->when(isset($filters['outcome']) || isset($filters['indexing']) || isset($filters['outcome_year']), fn (Builder $q) => $q
+                ->whereHas('outcomes', fn (Builder $o) => $o
+                    ->when($filters['outcome'] ?? null, fn (Builder $o, $v) => $o->where('type', $v))
+                    ->when($filters['indexing'] ?? null, fn (Builder $o, $v) => $o->where('indexing', $v))
+                    ->when($filters['outcome_year'] ?? null, fn (Builder $o, $y) => $o->whereYear('date', $y))))
+            ->when($filters['year'] ?? null, fn (Builder $q, $y) => $q->activeInYear((int) $y));
 
         return response()->json(
             $query->orderByDesc('updated_at')->orderByDesc('id')->paginate($filters['per_page'] ?? 15)->withQueryString()

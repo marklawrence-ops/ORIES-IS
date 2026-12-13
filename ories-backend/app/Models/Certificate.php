@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Semester;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -90,5 +91,17 @@ class Certificate extends Model
     public function issuer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'issued_by');
+    }
+
+    /**
+     * Certificates the user may see: the office's for its staff and director, all for leadership, otherwise their own.
+     */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        if ($user->hasRole('director', 'staff')) {
+            return $query->whereHas('project', fn ($q) => $user->office ? $q->where('office', $user->office) : $q);
+        }
+
+        return $user->hasRole('vp', 'oup') ? $query : $query->where('certificates.user_id', $user->id);
     }
 }

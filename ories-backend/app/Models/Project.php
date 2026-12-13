@@ -200,6 +200,17 @@ class Project extends Model
     /**
      * Restricts dashboards and reports to the slice of data a role is responsible for.
      */
+    /**
+     * Records proposed, started, or completed in the year: the records list's year filter and the dashboard's period.
+     */
+    public function scopeActiveInYear(Builder $query, int $year): Builder
+    {
+        return $query->where(fn (Builder $w) => $w
+            ->whereYear('proposed_at', $year)
+            ->orWhereYear('start_date', $year)
+            ->orWhereYear('completed_at', $year));
+    }
+
     public function scopeWithinScopeOf(Builder $query, User $user): Builder
     {
         return match ($user->role) {

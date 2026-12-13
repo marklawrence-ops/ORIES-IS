@@ -40,7 +40,7 @@ class CertificateController extends Controller
             'sort' => 'nullable|in:newest,oldest,serial,recipient,record',
         ]);
 
-        $query = $this->visibleTo($user)
+        $query = Certificate::visibleTo($user)
             ->with(['project:id,title,office,stage', 'recipient:id,name', 'issuer:id,name'])
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('certificates.status', $v))
             ->when($filters['type'] ?? null, fn ($q, $v) => $q->where('certificates.type', $v))
@@ -71,7 +71,7 @@ class CertificateController extends Controller
         });
 
         // Terms that already have certificates, for the semester filter
-        $terms = $this->visibleTo($user)->whereNotNull('certificates.academic_year')
+        $terms = Certificate::visibleTo($user)->whereNotNull('certificates.academic_year')
             ->select('certificates.academic_year', 'certificates.semester')->distinct()->get()
             ->sortByDesc(fn ($t) => $t->academic_year.array_search($t->semester, Semester::TERMS))
             ->map(fn ($t) => ['academic_year' => $t->academic_year, 'semester' => $t->semester, 'label' => Semester::label($t->academic_year, $t->semester)])
@@ -236,19 +236,6 @@ class CertificateController extends Controller
     /**
      * Certificates a user may see: their own, their office's, or all of them.
      */
-    private function visibleTo(User $user): Builder
-    {
-        $query = Certificate::query();
-
-        if ($user->hasRole('director', 'staff')) {
-            $query->whereHas('project', fn ($q) => $user->office ? $q->where('office', $user->office) : $q);
-        } elseif (! $user->hasRole('vp', 'oup')) {
-            $query->where('certificates.user_id', $user->id);
-        }
-
-        return $query;
-    }
-
     private function termRules(): array
     {
         return [

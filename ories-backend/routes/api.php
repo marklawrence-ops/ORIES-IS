@@ -4,6 +4,7 @@ use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DashboardWidgetController;
 use App\Http\Controllers\DriveImportController;
 use App\Http\Controllers\LookupController;
 use App\Http\Controllers\NotificationController;
@@ -31,6 +32,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index']);
     Route::get('/dashboard/people', [DashboardController::class, 'people']);
+    Route::get('/dashboard/layout', [DashboardWidgetController::class, 'layout']);
+    Route::put('/dashboard/layout', [DashboardWidgetController::class, 'saveLayout']);
+    Route::delete('/dashboard/layout', [DashboardWidgetController::class, 'resetLayout']);
+    Route::get('/dashboard/widgets/{key}', [DashboardWidgetController::class, 'show'])->where('key', '[a-z_]+');
 
     // Records, lifecycle updates, and Means of Verification
     Route::get('/projects', [ProjectController::class, 'index']);

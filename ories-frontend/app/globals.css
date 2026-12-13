@@ -841,3 +841,57 @@ button.glass-card:hover {
 /* Horizontal pill rows scroll without showing a scrollbar */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* ---------------------------------------------------------------- Dashboard customization */
+
+.widget-editbar {
+  border-radius: 20px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+.widget-editing {
+  border-radius: 26px;
+  outline: 1.5px dashed rgba(123, 28, 42, 0.35);
+  outline-offset: 4px;
+  padding: 2px;
+  transition: outline-color 160ms ease;
+}
+
+.widget-editing:hover {
+  outline-color: rgba(123, 28, 42, 0.7);
+}
+
+:root[data-theme="dark"] .widget-editing { outline-color: rgba(232, 200, 115, 0.35); }
+:root[data-theme="dark"] .widget-editing:hover { outline-color: rgba(232, 200, 115, 0.75); }
+
+.widget-toolbar {
+  border-radius: 16px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+}
+
+.widget-tool {
+  min-width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ink-soft);
+  transition: background-color 160ms ease;
+}
+
+.widget-tool:hover:not(:disabled) { background: rgba(123, 28, 42, 0.08); }
+:root[data-theme="dark"] .widget-tool:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
+
+.workspace-content select.widget-select {
+  width: auto;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 26px 0 10px;
+  border-radius: 999px !important;
+  font-size: 11px;
+}

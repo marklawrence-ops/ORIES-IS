@@ -20,7 +20,7 @@ export default function VerificationQueuePage() {
     const [page, setPage] = useState(1);
     const { data, error, loading } = useApi<Paginated<ProjectUpdate> & { verify_within_days: number; waiting_too_long: number }>(hasRole('staff', 'director') ? '/verification' : null, { status, page });
 
-    if (!hasRole('staff', 'director')) return <Alert>Only ORIES staff and directors verify submissions.</Alert>;
+    if (!hasRole('staff', 'director')) return <Alert>Only office staff and directors verify submissions.</Alert>;
 
     return (
         <div>

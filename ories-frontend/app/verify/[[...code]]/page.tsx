@@ -6,7 +6,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import api from '@/lib/api';
 import { CERTIFICATE_LABELS, formatDate, OFFICE_LABELS } from '@/lib/format';
 import type { Certificate } from '@/lib/types';
-import { Alert, Button, Card, Input } from '@/components/ui';
+import PublicShell from '@/components/PublicShell';
+import { Alert, Button, Card, Input, PageHeader } from '@/components/ui';
+import { BRAND } from '@/lib/brand';
 
 /**
  * Public page where an HR office or evaluator confirms that a presented certificate is genuine.
@@ -33,9 +35,9 @@ export default function VerifyCertificatePage() {
     const cert = result?.certificate;
 
     return (
-        <div className="workspace-content mx-auto w-full max-w-xl p-6">
-            <h1 className="font-display text-2xl font-bold tracking-tight text-gray-900">Certificate Verification</h1>
-            <p className="mb-6 text-sm text-gray-600">Enter the verification code printed on an ORIES-issued certificate.</p>
+        <PublicShell active="verify">
+        <div className="mx-auto w-full max-w-xl py-10">
+            <PageHeader eyebrow="Public verification" title="Certificate Verification" description={`Enter the verification code printed on a certificate issued by ${BRAND.office}.`} />
             <form onSubmit={submit} className="mb-6 flex gap-2">
                 <Input value={input} onChange={(e) => setInput(e.target.value)} placeholder="e.g., 7KQ2M9XA4P1B" className="font-mono uppercase" />
                 <Button type="submit">Verify</Button>
@@ -55,7 +57,8 @@ export default function VerifyCertificatePage() {
                     </dl>
                 </Card>
             )}
-            <p className="mt-6 text-center text-sm"><Link href="/" className="text-brand-700 hover:underline">Go to ORIES-IS sign in</Link></p>
+            <p className="mt-6 text-center text-sm"><Link href="/" className="text-brand-700 hover:underline">Go to {BRAND.short} sign in</Link></p>
         </div>
+        </PublicShell>
     );
 }

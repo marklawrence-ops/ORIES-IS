@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { useRouter } from 'next/navigation';
 import api, { clearSession } from './api';
 import type { CurrentUser, Role } from './types';
+import { BRAND } from '@/lib/brand';
 
 interface AuthState {
     user: CurrentUser | null;
@@ -35,7 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) {
         return (
             <div className="flex min-h-screen items-center justify-center text-sm text-gray-500">
-                Loading ORIES-IS…
+                Loading {BRAND.short}…
             </div>
         );
     }

@@ -26,8 +26,8 @@ interface OfficeTargets {
 }
 
 /**
- * The Vice President for ORIES assigns each office's yearly targets; the office's staff and director may raise
- * an assigned target but not lower it, and set their own where none was assigned.
+ * Only the Vice President sets each office's yearly targets and cascades them to the offices; the office's staff
+ * and director may raise an assigned target but not lower it, and cannot set one that was not assigned.
  */
 export default function TargetsPage() {
     const { user, hasRole } = useAuth();
@@ -37,17 +37,17 @@ export default function TargetsPage() {
     const [chosen, setChosen] = useState<Office | null>(null);
     const office = offices.find((o) => o.office === (chosen ?? user.office)) ?? offices[0];
 
-    if (!hasRole('staff', 'director', 'vp')) return <Alert>Only the Vice President, ORIES staff, and directors set office targets.</Alert>;
+    if (!hasRole('staff', 'director', 'vp')) return <Alert>Only the Vice President, office staff, and directors manage office targets.</Alert>;
 
     const assigning = office?.can_assign ?? false;
 
     return (
-        <div className="mx-auto max-w-4xl">
+        <div>
             <PageHeader
                 title="Office Targets"
                 description={assigning
                     ? 'Assign each office’s yearly targets. The office may raise a target you assign but cannot lower it. Targets are compared with verified accomplishments on the dashboard and in the OPCR report.'
-                    : 'Targets assigned by the Vice President are the minimum for your office; you may raise them, and set your own where none was assigned. Targets are compared with verified accomplishments on the dashboard and in the OPCR report.'}
+                    : 'Only the Vice President sets targets. You may raise an assigned target to commit to more, but not lower it, and indicators without an assigned target stay locked. Targets are compared with verified accomplishments on the dashboard and in the OPCR report.'}
             />
             <Card>
                 <div className="mb-5 grid gap-3 sm:grid-cols-2">
@@ -120,9 +120,9 @@ function TargetForm({ year, office, onSaved }: { year: number; office: OfficeTar
                                         min={assigning ? 0 : (m.assigned ?? 0)}
                                         aria-label={m.label}
                                         value={values[m.metric] ?? ''}
-                                        disabled={!editable}
+                                        disabled={!editable || (!assigning && m.assigned === null)}
                                         onChange={(e) => setValues({ ...values, [m.metric]: e.target.value })}
-                                        placeholder={assigning ? 'No target' : m.assigned !== null ? `${m.assigned} or more` : 'No target'}
+                                        placeholder={assigning ? 'No target' : m.assigned !== null ? `${m.assigned} or more` : 'Not assigned'}
                                         className="max-w-36"
                                     />
                                     {tooLow(m) && <span className="mt-1 block text-xs text-red-600">Cannot be lower than {m.assigned}.</span>}

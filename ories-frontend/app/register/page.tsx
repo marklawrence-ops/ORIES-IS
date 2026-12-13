@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import api, { errorMessage } from '@/lib/api';
 import { useLookups } from '@/lib/hooks';
-import { Alert, Button, Card, Field, Input, Select } from '@/components/ui';
+import PublicShell from '@/components/PublicShell';
+import { Alert, Button, Card, Field, Input, PageHeader, Select } from '@/components/ui';
+import { BRAND } from '@/lib/brand';
 
 export default function RegisterPage() {
     const lookups = useLookups();
@@ -30,9 +32,10 @@ export default function RegisterPage() {
     };
 
     return (
-        <div className="workspace-content mx-auto w-full max-w-xl p-6">
-            <h1 className="font-display text-2xl font-bold tracking-tight text-gray-900">Create an ORIES-IS account</h1>
-            <p className="mb-6 text-sm text-gray-600">For EVSU faculty and non-teaching personnel. The ORIES office verifies every account before it can be used.</p>
+        <PublicShell active="register">
+        <div className="mx-auto w-full max-w-xl py-10">
+            <PageHeader eyebrow="New account" title={`Create an ${BRAND.short} account`}
+                description={`For EVSU faculty and non-teaching personnel. ${BRAND.office.charAt(0).toUpperCase() + BRAND.office.slice(1)} verifies every account before it can be used.`} />
             {done ? (
                 <Alert tone="green">
                     {done} <Link href="/" className="font-medium underline">Back to sign in</Link>
@@ -74,5 +77,6 @@ export default function RegisterPage() {
                 </Card>
             )}
         </div>
+        </PublicShell>
     );
 }

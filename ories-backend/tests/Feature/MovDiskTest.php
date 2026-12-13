@@ -39,7 +39,7 @@ class MovDiskTest extends TestCase
 
         $this->post('/api/projects', ['title' => 'Rainwater Harvesting Design', 'office' => 'research', 'files' => [$this->mov()]], ['Accept' => 'application/json'])
             ->assertStatus(503)
-            ->assertJsonPath('message', 'The file could not be saved, so nothing was submitted. Please try again later; if it keeps failing, contact the ORIES technical staff.');
+            ->assertJsonPath('message', 'The file could not be saved, so nothing was submitted. Please try again later; if it keeps failing, contact the technical staff.');
 
         $this->assertSame(0, Project::count(), 'The proposal is rolled back with its file.');
         Log::shouldHaveReceived('error')->withArgs(fn (string $message) => str_contains($message, 'no disk with that name is configured'))->once();

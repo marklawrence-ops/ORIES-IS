@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Builds the interactive ORIES organizational chart from live account data.
+ * Builds the interactive organizational chart from live account data.
  */
 class OrgChartController extends Controller
 {
@@ -70,7 +70,7 @@ class OrgChartController extends Controller
                     ...($sharedStaff->isNotEmpty() ? [[
                         'id' => 'staff-shared',
                         'type' => 'group',
-                        'label' => 'ORIES Technical Staff (System Administration)',
+                        'label' => 'Technical Staff (System Administration)',
                         'people' => $sharedStaff,
                         'children' => [],
                     ]] : []),

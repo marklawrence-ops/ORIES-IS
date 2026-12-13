@@ -26,7 +26,7 @@ function UserAdmin() {
     const [editing, setEditing] = useState<UserAccount | 'new' | null>(null);
     const [message, setMessage] = useState('');
 
-    if (!user.can_manage_users) return <Alert>Only the ORIES technical staff manage accounts.</Alert>;
+    if (!user.can_manage_users) return <Alert>Only the technical staff manage accounts.</Alert>;
 
     const approve = async (user: UserAccount) => {
         await api.post(`/users/${user.id}/approve`);

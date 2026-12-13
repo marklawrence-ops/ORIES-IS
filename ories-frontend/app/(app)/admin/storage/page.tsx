@@ -44,7 +44,7 @@ export default function StoragePage() {
     const [loadingFiles, setLoadingFiles] = useState(false);
     const [importing, setImporting] = useState<DriveFile | null>(null);
 
-    if (!hasRole('staff')) return <Alert>Only ORIES staff manage storage.</Alert>;
+    if (!hasRole('staff')) return <Alert>Only office staff manage storage.</Alert>;
 
     const loadFiles = async () => {
         setLoadingFiles(true);
@@ -100,7 +100,7 @@ export default function StoragePage() {
             </Card>
 
             <Card title="Import existing files from Google Drive" actions={<Button variant="secondary" onClick={loadFiles} disabled={loadingFiles}>{loadingFiles ? 'Loading…' : 'Load Drive folder'}</Button>}>
-                <p className="mb-3 text-sm text-gray-600">Bring files from the shared ORIES drop-off folder into the local repository and attach each to its verified record.</p>
+                <p className="mb-3 text-sm text-gray-600">Bring files from the shared drop-off folder into the local repository and attach each to its verified record.</p>
                 {error && <Alert>{error}</Alert>}
                 {files && files.length === 0 && <p className="text-sm text-gray-500">The Drive folder is empty.</p>}
                 {files && files.length > 0 && (

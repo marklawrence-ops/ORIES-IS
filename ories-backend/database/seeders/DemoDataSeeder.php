@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Support\Brand;
 use App\Models\ActivityLog;
 use App\Models\Campus;
 use App\Models\Certificate;
@@ -122,7 +123,7 @@ class DemoDataSeeder extends Seeder
             $project = Project::create([
                 'title' => $title,
                 'office' => $office,
-                'abstract' => 'Fictional demonstration record for the ORIES-IS: '.$title.'.',
+                'abstract' => 'Fictional demonstration record for the '.Brand::short().': '.$title.'.',
                 'keywords' => $office,
                 'lead_id' => $lead->id,
                 'campus_id' => $lead->campus_id,
@@ -276,7 +277,7 @@ class DemoDataSeeder extends Seeder
 
     private function samplePdf(): string
     {
-        $text = 'Sample Means of Verification - ORIES-IS demonstration file';
+        $text = 'Sample Means of Verification - '.Brand::short().' demonstration file';
         $stream = "BT /F1 14 Tf 60 760 Td ({$text}) Tj ET";
         $objects = [
             '<< /Type /Catalog /Pages 2 0 R >>',

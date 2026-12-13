@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\Brand;
 use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -48,7 +49,7 @@ class Notifier
     {
         try {
             $text = trim($body."\n\n".($link ? rtrim(config('app.frontend_url'), '/').$link : ''));
-            Mail::raw($text, fn ($message) => $message->to($user->email)->subject('[ORIES-IS] '.$title));
+            Mail::raw($text, fn ($message) => $message->to($user->email)->subject('['.Brand::short().'] '.$title));
         } catch (Throwable $e) {
             // In-app notifications remain the source of truth when mail delivery fails
             Log::warning('Notification mail failed', ['user' => $user->id, 'error' => $e->getMessage()]);

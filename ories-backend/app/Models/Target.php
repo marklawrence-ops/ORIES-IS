@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * A yearly target for one success indicator of one office.
  *
- * The Vice President for ORIES assigns a target (assigned_value) that the office may raise but never lower
- * (office_value). The effective target in value is the higher of the two, or whichever one is set.
+ * Only the Vice President for Research, Innovation, and Extension Services sets targets (assigned_value). The office
+ * may raise an assigned target (office_value) but never lower it, and cannot set a target that was not assigned.
+ * The effective target in value is the higher of the two; without an assignment there is no target.
  */
 class Target extends Model
 {
@@ -68,12 +69,13 @@ class Target extends Model
     }
 
     /**
-     * The effective target: the office's own figure when it raised the assigned one, otherwise the assigned one.
+     * The effective target: the office's raised figure when it is higher, otherwise the assigned one. An indicator
+     * the Vice President has not assigned has no target, whatever the office entered.
      */
     public static function effective(?int $assigned, ?int $office): ?int
     {
         if ($assigned === null) {
-            return $office;
+            return null;
         }
 
         return $office === null ? $assigned : max($assigned, $office);

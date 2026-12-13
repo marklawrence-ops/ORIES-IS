@@ -5,6 +5,7 @@ import api, { errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { roleLabel } from '@/lib/format';
 import { Alert, Button, Card, Field, Input, PageHeader } from '@/components/ui';
+import { BRAND } from '@/lib/brand';
 
 export default function AccountPage() {
     const { user } = useAuth();
@@ -33,7 +34,7 @@ export default function AccountPage() {
                     <dt className="text-gray-500">Position</dt><dd className="col-span-2">{user.position ?? '—'}</dd>
                     <dt className="text-gray-500">Assignment</dt><dd className="col-span-2">{[user.unit?.name, user.campus?.name].filter(Boolean).join(', ') || '—'}</dd>
                 </dl>
-                <p className="mt-3 text-xs text-gray-500">Contact the ORIES office to correct your profile details.</p>
+                <p className="mt-3 text-xs text-gray-500">Contact {BRAND.office} to correct your profile details.</p>
             </Card>
             <Card title="Change password">
                 <form onSubmit={submit} className="space-y-3">

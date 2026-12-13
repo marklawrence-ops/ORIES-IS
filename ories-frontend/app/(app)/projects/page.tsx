@@ -5,15 +5,16 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import { useApi, useLookups } from '@/lib/hooks';
-import { formatDate, INDEXING_LABELS, OFFICE_LABELS, officeTitle, OUTCOME_LABELS, STAGE_LABELS } from '@/lib/format';
+import { formatDate, INDEXING_LABELS, OFFICE_LABELS, officeTitle, OUTCOME_LABELS, STAGE_LABELS, VERIFICATION_LABELS } from '@/lib/format';
 import type { Paginated, Project } from '@/lib/types';
-import { Alert, Button, ButtonLink, Card, DeadlineBadge, EmptyState, Input, Loading, OfficeBadge, PageHeader, Pagination, Select, StageBadge, VerificationBadge } from '@/components/ui';
+import { Alert, Avatar, Button, ButtonLink, Card, CornerTag, DeadlineBadge, EmptyState, Input, Loading, OfficeBadge, PageHeader, Pagination, Select, StatusPill } from '@/components/ui';
+import { BRAND } from '@/lib/brand';
 
 const FILTER_KEYS = ['q', 'scope', 'activity', 'deadline', 'office', 'stage', 'verification_status', 'campus_id', 'unit_id', 'outcome', 'indexing', 'year', 'member_id', 'page'] as const;
 
 // Lists opened from the faculty dashboard's task tiles
 const ACTIVITY_VIEWS: Record<string, { title: string; description: string }> = {
-    awaiting: { title: 'Awaiting verification', description: 'Your records with a submission the ORIES office has not checked yet.' },
+    awaiting: { title: 'Awaiting verification', description: `Your records with a submission ${BRAND.office} has not checked yet.` },
     returned: { title: 'Returned for correction', description: 'Your records whose latest submission was returned. Open each one to read the remarks, then correct and resubmit.' },
 };
 
@@ -81,9 +82,9 @@ function ProjectSearch() {
                 actions={hasRole('faculty', 'head') ? <ButtonLink href="/projects/new">+ Submit a proposal</ButtonLink> : undefined}
             />
 
-            <Card className="mb-4">
+            <Card className="mb-5" eyebrow="Search Records">
                 <SearchBox key={params.q ?? ''} initial={params.q ?? ''} onSearch={(q) => setParam({ q })} />
-                <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-8">
+                <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
                     <Select value={params.scope ?? ''} onChange={(e) => setParam({ scope: e.target.value })}>
                         <option value="">All visible records</option>
                         {hasRole('faculty', 'head') && <option value="mine">My records</option>}
@@ -134,41 +135,52 @@ function ProjectSearch() {
                 </EmptyState>
             ) : data && (
                 <>
-                    <p className="mb-2 text-sm text-gray-600">{data.total} record(s)</p>
-                    <div className="overflow-hidden rounded-lg border bg-card">
-                        <table className="min-w-full divide-y divide-gray-200 text-sm">
-                            <thead className="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-600">
-                                <tr>
-                                    <th className="px-4 py-3">Title</th>
-                                    <th className="hidden px-4 py-3 md:table-cell">Lead</th>
-                                    <th className="px-4 py-3">Office</th>
-                                    <th className="px-4 py-3">Status</th>
-                                    <th className="hidden px-4 py-3 lg:table-cell">Campus / Unit</th>
-                                    <th className="hidden px-4 py-3 lg:table-cell">Updated</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-100">
-                                {data.data.map((p) => (
-                                    <tr key={p.id} className="hover:bg-gray-50">
-                                        <td className="px-4 py-3">
-                                            <Link href={`/projects/${p.id}`} className="font-medium text-gray-900 hover:text-brand-700">{p.title}</Link>
-                                            {!!p.outcomes_count && <span className="ml-2 text-xs text-gray-500">· {p.outcomes_count} outcome(s)</span>}
-                                        </td>
-                                        <td className="hidden px-4 py-3 text-gray-700 md:table-cell">{p.lead?.name}</td>
-                                        <td className="px-4 py-3"><OfficeBadge office={p.office} /></td>
-                                        <td className="px-4 py-3">
-                                            <div className="flex flex-wrap gap-1">
-                                                {p.verification_status === 'verified' ? <StageBadge stage={p.stage} /> : <VerificationBadge status={p.verification_status} />}
-                                                <DeadlineBadge deadline={p.deadline} endDate={p.end_date} />
-                                            </div>
-                                        </td>
-                                        <td className="hidden px-4 py-3 text-gray-600 lg:table-cell">{p.campus?.name}{p.unit ? ` · ${p.unit.code ?? p.unit.name}` : ''}</td>
-                                        <td className="hidden px-4 py-3 text-gray-500 lg:table-cell">{formatDate(p.updated_at)}</td>
+                    <Card
+                        eyebrow="Monitoring Module"
+                        title={`${data.total} record${data.total === 1 ? '' : 's'}`}
+                        actions={<CornerTag>Page {data.current_page} of {Math.max(data.last_page, 1)}</CornerTag>}
+                        bodyClassName="px-2 pb-3 pt-3 sm:px-3"
+                    >
+                        <div className="overflow-x-auto">
+                            <table className="monitor-table min-w-full text-sm">
+                                <thead>
+                                    <tr>
+                                        <th className="w-10">#</th>
+                                        <th>Record</th>
+                                        <th>Type</th>
+                                        <th className="hidden lg:table-cell">Campus / Unit</th>
+                                        <th>Status</th>
+                                        <th className="hidden md:table-cell">Updated</th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                </thead>
+                                <tbody>
+                                    {data.data.map((p, i) => (
+                                        <tr key={p.id} className="cursor-pointer" onClick={() => router.push(`/projects/${p.id}`)}>
+                                            <td><span className="list-index">{String((data.current_page - 1) * data.per_page + i + 1).padStart(2, '0')}</span></td>
+                                            <td>
+                                                <Link href={`/projects/${p.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-gray-900 hover:text-brand-700">{p.title}</Link>
+                                                <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-gray-500">
+                                                    {p.lead && <span className="inline-flex items-center gap-1.5"><Avatar name={p.lead.name} className="h-5 w-5 text-[8px]" />{p.lead.name}</span>}
+                                                    {!!p.outcomes_count && <span>· {p.outcomes_count} outcome{p.outcomes_count === 1 ? '' : 's'}</span>}
+                                                </div>
+                                            </td>
+                                            <td><OfficeBadge office={p.office} /></td>
+                                            <td className="hidden text-gray-600 lg:table-cell">{p.campus?.name}{p.unit ? ` · ${p.unit.code ?? p.unit.name}` : ''}</td>
+                                            <td>
+                                                <div className="flex flex-wrap gap-1">
+                                                    <StatusPill filled={p.verification_status === 'verified'}>
+                                                        {p.verification_status === 'verified' ? STAGE_LABELS[p.stage] : VERIFICATION_LABELS[p.verification_status]}
+                                                    </StatusPill>
+                                                    <DeadlineBadge deadline={p.deadline} endDate={p.end_date} />
+                                                </div>
+                                            </td>
+                                            <td className="hidden whitespace-nowrap font-mono text-xs text-gray-500 md:table-cell">{formatDate(p.updated_at)}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </Card>
                     <Pagination page={data.current_page} lastPage={data.last_page} onChange={(page) => setParam({ page: String(page) })} />
                 </>
             )}

@@ -6,6 +6,7 @@ import api from '@/lib/api';
 import { OFFICE_LABELS, STAGE_LABELS } from '@/lib/format';
 import type { Campus, DuplicateMatch, PersonRef, Unit } from '@/lib/types';
 import { Alert, Button, Input, Select } from './ui';
+import { BRAND } from '@/lib/brand';
 
 export interface MemberDraft {
     user_id?: number;
@@ -169,7 +170,7 @@ export function DuplicateWarning({ title, ignoreId }: { title: string; ignoreId?
         <div className="mt-2">
             <Alert tone="amber">
                 <p className="font-medium">Possible duplicate title{matches.length > 1 ? 's' : ''} found</p>
-                <p className="text-xs">You may still submit. ORIES staff will review the similarity before verifying your proposal.</p>
+                <p className="text-xs">You may still submit. {BRAND.staff.charAt(0).toUpperCase() + BRAND.staff.slice(1)} will review the similarity before verifying your proposal.</p>
                 <DuplicateMatches matches={matches} />
             </Alert>
         </div>

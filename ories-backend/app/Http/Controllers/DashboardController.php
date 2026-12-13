@@ -57,9 +57,36 @@ class DashboardController extends Controller
             }
         }
 
+        // Every record the user may see within their scope, as the records list shows with scope=responsibility
+        $visible = fn () => Project::query()->visibleTo($user)->withinScopeOf($user);
+        $summary = [
+            $this->stat('total', 'Total records', $visible()->count(), []),
+            $this->stat('verified', 'Verified records', $byStage->sum(), ['verification_status' => 'verified']),
+            $this->stat('awaiting', 'Awaiting verification', $visible()->awaitingVerification()->count(), ['activity' => 'awaiting']),
+            $this->stat('overdue', 'Past end date', $visible()->pastEndDate()->count(), ['deadline' => 'overdue']),
+        ];
+
+        // Verified records per campus and stage, for the grouped bar chart
+        $campusStages = $scoped()
+            ->join('campuses', 'campuses.id', '=', 'projects.campus_id')
+            ->selectRaw('campuses.id as campus_id, campuses.name as campus, projects.stage, COUNT(*) as total')
+            ->groupBy('campuses.id', 'campuses.name', 'projects.stage')
+            ->get()
+            ->groupBy('campus_id')
+            ->map(fn ($rows) => [
+                'campus_id' => (int) $rows->first()->campus_id,
+                'campus' => $rows->first()->campus,
+                'stages' => collect(Project::STAGES)->mapWithKeys(fn ($s) => [$s => (int) ($rows->firstWhere('stage', $s)?->total ?? 0)]),
+            ])
+            ->sortBy('campus_id')
+            ->values();
+
         return response()->json([
             'role' => $user->role,
             'scope' => $this->scopeLabel($user),
+            'summary' => $summary,
+            'by_stage' => collect(Project::STAGES)->map(fn ($s) => ['stage' => $s, 'total' => (int) ($byStage[$s] ?? 0)])->values(),
+            'campus_stages' => $campusStages,
             'stats' => $stats,
             'people' => $people,
             'by_office' => collect(User::offices())->map(fn ($o) => ['office' => $o, 'total' => (int) ($byOffice[$o] ?? 0)]),
@@ -76,8 +103,8 @@ class DashboardController extends Controller
             // Submitters also see their own pending records; everyone else sees only verified ones
             'recent' => Project::query()->visibleTo($user)->withinScopeOf($user)
                 ->when(! $user->canSubmit(), fn (Builder $q) => $q->verified())
-                ->with('lead:id,name')->latest('updated_at')->orderByDesc('id')->limit(6)
-                ->get(['id', 'title', 'office', 'stage', 'verification_status', 'lead_id', 'updated_at']),
+                ->with(['lead:id,name', 'campus:id,name'])->latest('updated_at')->orderByDesc('id')->limit(6)
+                ->get(['id', 'title', 'office', 'stage', 'verification_status', 'lead_id', 'campus_id', 'updated_at']),
         ]);
     }
 
@@ -331,7 +358,7 @@ class DashboardController extends Controller
         return match ($user->role) {
             'faculty' => 'Your records',
             'head' => $user->unit?->name ?? 'Your college/unit',
-            'staff', 'director' => $user->office ? ucfirst($user->office).' Office' : 'All ORIES offices',
+            'staff', 'director' => $user->office ? ucfirst($user->office).' Office' : 'All offices',
             default => 'University-wide',
         };
     }

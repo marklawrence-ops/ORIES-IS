@@ -52,7 +52,8 @@ class ProjectController extends Controller
 
         $query = Project::query()
             ->visibleTo($user)
-            ->with(['lead:id,name', 'campus:id,name', 'unit:id,name,code'])
+            // Members and tags are listed so the Tagging page can show who is credited on each record
+            ->with(['lead:id,name', 'campus:id,name', 'unit:id,name,code', 'members:id,project_id,user_id,name,role', 'tags:id,project_id,type,label'])
             ->withCount('outcomes');
 
         match ($filters['scope'] ?? 'all') {

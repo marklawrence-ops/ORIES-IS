@@ -228,6 +228,7 @@ export interface Paginated<T> {
 }
 
 export interface Lookups {
+    brand?: { key: 'oris' | 'ories'; short: string; long: string; office: string; staff: string };
     campuses: Campus[];
     offices: Office[];
     roles: Role[];

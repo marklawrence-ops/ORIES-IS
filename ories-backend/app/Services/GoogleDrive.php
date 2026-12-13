@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\Brand;
 use Google\Client;
 use Google\Service\Drive;
 use Google\Service\Drive\DriveFile;
@@ -89,7 +90,7 @@ class GoogleDrive
         $name = (string) $this->service()->files->get($folderId, ['fields' => 'name', 'supportsAllDrives' => true])->getName();
 
         $probe = $this->service()->files->create(new DriveFile(['name' => 'ories-is-connection-test.txt', 'parents' => [$folderId]]), [
-            'data' => 'ORIES-IS connection test. Safe to delete.',
+            'data' => Brand::short().' connection test. Safe to delete.',
             'mimeType' => 'text/plain',
             'uploadType' => 'multipart',
             'fields' => 'id',
@@ -166,7 +167,7 @@ class GoogleDrive
             throw new RuntimeException('Google rejected the code: '.($token['error_description'] ?? $token['error']));
         }
         if (empty($token['refresh_token'])) {
-            throw new RuntimeException('Google did not return a refresh token. Remove ORIES-IS from the account\'s third-party access (myaccount.google.com/permissions) and connect again.');
+            throw new RuntimeException('Google did not return a refresh token. Remove '.Brand::short().' from the account\'s third-party access (myaccount.google.com/permissions) and connect again.');
         }
 
         $client->setAccessToken($token);

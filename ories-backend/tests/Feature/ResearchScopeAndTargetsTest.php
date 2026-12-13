@@ -7,8 +7,8 @@ use Tests\TestCase;
 
 /**
  * The installation serves only the offices enabled in config('ories.offices') (the Research office by
- * default), each office reports its own target indicators, and the Vice President for ORIES assigns
- * targets that an office may raise but not lower.
+ * default), each office reports its own target indicators, and only the Vice President sets targets,
+ * which an office may raise but not lower.
  */
 class ResearchScopeAndTargetsTest extends TestCase
 {
@@ -127,8 +127,50 @@ class ResearchScopeAndTargetsTest extends TestCase
         $this->saveTargets(['proposals' => 3], 'extension')->assertForbidden();
         $this->assertSame(0, Target::count());
 
-        // The technical staff, not assigned to one office, may set any office's own targets
-        $this->actingAsUser('admin@evsu.edu.ph');
+        // The technical staff, not assigned to one office, may raise any office's assigned targets
+        $this->actingAsUser('vp@evsu.edu.ph');
         $this->saveTargets(['proposals' => 3], 'extension')->assertOk();
+        $this->actingAsUser('admin@evsu.edu.ph');
+        $this->saveTargets(['proposals' => 4], 'extension')->assertOk();
+        $this->assertSame(4, Target::where('office', 'extension')->value('value'));
+    }
+
+    public function test_an_office_cannot_set_a_target_the_vp_has_not_assigned(): void
+    {
+        $this->actingAsUser('vp@evsu.edu.ph');
+        $this->saveTargets(['publications' => 5])->assertOk();
+
+        $this->actingAsUser('director.research@evsu.edu.ph');
+        $this->saveTargets(['publications' => 6, 'citations' => 20])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('targets.citations')
+            ->assertJsonMissingValidationErrors('targets.publications');
+        // Nothing is saved when any indicator is refused
+        $this->assertSame(5, Target::where('metric', 'publications')->value('value'));
+        $this->assertFalse(Target::where('metric', 'citations')->exists());
+
+        // Leaving unassigned indicators empty is accepted
+        $this->saveTargets(['publications' => 6, 'citations' => null])->assertOk();
+        $this->assertSame(6, Target::where('metric', 'publications')->value('value'));
+    }
+
+    public function test_clearing_an_assignment_removes_the_target_and_the_offices_raise(): void
+    {
+        $this->actingAsUser('vp@evsu.edu.ph');
+        $this->saveTargets(['publications' => 5])->assertOk();
+        $this->actingAsUser('director.research@evsu.edu.ph');
+        $this->saveTargets(['publications' => 8])->assertOk();
+
+        $this->actingAsUser('vp@evsu.edu.ph');
+        $this->saveTargets(['publications' => null])->assertOk();
+        $this->assertFalse(Target::where('metric', 'publications')->exists());
+        $this->assertSame([], collect($this->getJson('/api/dashboard')->json('targets.offices.0.metrics'))->pluck('metric')->all());
+    }
+
+    public function test_an_office_only_figure_is_not_a_target(): void
+    {
+        $this->assertNull(Target::effective(null, 12));
+        $this->assertSame(12, Target::effective(10, 12));
+        $this->assertSame(10, Target::effective(10, null));
     }
 }

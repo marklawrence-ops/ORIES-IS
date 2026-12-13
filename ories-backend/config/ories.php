@@ -54,6 +54,10 @@ return [
         'midyear' => (int) env('ORIES_MIDYEAR_MONTH', 6),
     ],
 
+    // Name the installation shows its users (see App\Support\Brand): 'oris' for the Research-only capstone
+    // deployment, 'ories' for the full Office of Research, Innovation, and Extension Services deployment
+    'brand' => in_array(env('ORIES_BRAND', 'oris'), ['oris', 'ories'], true) ? env('ORIES_BRAND', 'oris') : 'oris',
+
     'mail_notifications' => (bool) env('ORIES_MAIL_NOTIFICATIONS', false),
 
     // Password given to every seeded account; always override it on a server reachable from the Internet

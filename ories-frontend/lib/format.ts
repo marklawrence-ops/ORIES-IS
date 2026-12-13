@@ -1,13 +1,24 @@
+import { BRAND, BRAND_KEY, VP_TITLE } from './brand';
 import type { Office, Role, Stage, UpdateStatus } from './types';
 
 // Role names for pickers; use roleLabel() to describe a specific person
 export const ROLE_LABELS: Record<Role, string> = {
     faculty: 'Faculty / Non-teaching',
     head: 'Head / Dean',
-    staff: 'ORIES Staff (office or technical)',
+    staff: 'Office Staff (office or technical)',
     director: 'Director',
-    vp: 'Vice President, ORIES',
+    vp: VP_TITLE,
     oup: 'OUP / Planning Office (view-only)',
+};
+
+/** Short role names for tight spaces such as the top bar. */
+export const ROLE_SHORT: Record<Role, string> = {
+    faculty: 'Faculty',
+    head: 'Head / Dean',
+    staff: 'Staff',
+    director: 'Director',
+    vp: 'Vice President',
+    oup: 'OUP',
 };
 
 /**
@@ -15,7 +26,11 @@ export const ROLE_LABELS: Record<Role, string> = {
  * office, and staff with no office are the technical staff who administer the system.
  */
 export function roleLabel(role: Role, office?: Office | null): string {
-    if (role === 'staff') return office ? `ORIES Office Staff · ${OFFICE_LABELS[office]}` : 'Technical Staff';
+    if (role === 'staff') {
+        if (!office) return 'Technical Staff';
+        return BRAND_KEY === 'oris' ? `${BRAND.officeName} Staff` : `Office Staff · ${OFFICE_LABELS[office]}`;
+    }
+    if (role === 'director' && office) return `Director for ${OFFICE_LABELS[office]}`;
     return office ? `${ROLE_LABELS[role]} · ${OFFICE_LABELS[office]}` : ROLE_LABELS[role];
 }
 

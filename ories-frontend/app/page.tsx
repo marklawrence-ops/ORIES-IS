@@ -4,9 +4,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import api, { errorMessage, saveSession } from '@/lib/api';
-import { Alert, Button, Field, Input } from '@/components/ui';
+import { BRAND } from '@/lib/brand';
+import PublicShell from '@/components/PublicShell';
+import { Alert, Button, Eyebrow, Field, Input } from '@/components/ui';
 import { officeWork } from '@/lib/format';
 import { useLookups } from '@/lib/hooks';
+
+const CAMPUSES = ['Tacloban', 'Burauen', 'Carigara', 'Dulag', 'Ormoc', 'Tanauan'];
 
 export default function LoginPage() {
     const router = useRouter();
@@ -32,24 +36,26 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="flex min-h-screen flex-col lg:flex-row">
-            <div className="workspace-nav flex flex-col justify-between px-8 py-10 text-white lg:w-1/2 lg:px-16">
-                <div>
-                    <p className="font-mono text-xs font-medium uppercase tracking-[0.18em] text-gold-400">Eastern Visayas State University</p>
-                    <h1 className="mt-4 font-display text-3xl font-extrabold leading-tight tracking-tight lg:text-4xl">Office of Research, Innovation, and Extension Services Information System</h1>
-                    <p className="mt-4 max-w-md text-brand-100">
-                        Submit, track, and verify {officeWork(lookups?.offices, 'and')} records from proposal to publication,
-                        commercialization, policy, and technology transfer — in one place for all EVSU campuses.
-                    </p>
-                </div>
-                <p className="mt-10 text-xs text-brand-200">ORIES-IS · Tacloban · Burauen · Carigara · Dulag · Ormoc · Tanauan</p>
-            </div>
+        <PublicShell active="signin">
 
-            <div className="flex flex-1 items-center justify-center p-6">
-                <form onSubmit={handleLogin} className="glass-panel w-full max-w-sm space-y-5 border p-7">
+            <div className="mx-auto grid w-full max-w-[1160px] flex-1 items-center gap-10 py-10 lg:grid-cols-[1.15fr_1fr]">
+                <div>
+                    <Eyebrow dot className="mb-4">Eastern Visayas State University</Eyebrow>
+                    <h1 className="page-title font-display text-[34px] font-semibold leading-[1.1] tracking-[-0.04em] sm:text-[46px]">{BRAND.long}</h1>
+                    <p className="mt-5 max-w-lg text-[15px] text-gray-500">
+                        Submit, verify, and report {officeWork(lookups?.offices, 'and')} records from proposal to presentation, publication,
+                        commercialization, policy, and technology transfer, in one place for every EVSU campus.
+                    </p>
+                    <div className="mt-8 flex flex-wrap gap-2">
+                        {CAMPUSES.map((c) => <span key={c} className="corner-tag">{c}</span>)}
+                    </div>
+                </div>
+
+                <form onSubmit={handleLogin} className="glass-card w-full max-w-md justify-self-center space-y-5 rounded-[26px] p-7 lg:justify-self-end">
                     <div>
-                        <h2 className="font-display text-2xl font-bold tracking-tight text-gray-900">Sign in</h2>
-                        <p className="text-sm text-gray-600">Use your EVSU account.</p>
+                        <Eyebrow className="mb-2">Secure sign in</Eyebrow>
+                        <h2 className="font-display text-2xl font-semibold tracking-[-0.03em] text-gray-900">Welcome back</h2>
+                        <p className="text-sm text-gray-500">Use your EVSU account.</p>
                     </div>
                     {error && <Alert>{error}</Alert>}
                     <Field label="Email address">
@@ -58,16 +64,16 @@ export default function LoginPage() {
                     <Field label="Password">
                         <Input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
                     </Field>
-                    <Button type="submit" disabled={loading} className="w-full">{loading ? 'Signing in…' : 'Sign in'}</Button>
-                    <p className="text-center text-sm text-gray-600">
+                    <Button type="submit" disabled={loading} className="w-full py-3">{loading ? 'Signing in…' : 'Sign in →'}</Button>
+                    <p className="text-center text-sm text-gray-500">
                         Faculty or non-teaching personnel without an account?{' '}
-                        <Link href="/register" className="font-medium text-brand-700 hover:underline">Register</Link>
+                        <Link href="/register" className="font-semibold text-brand-700 hover:underline">Register</Link>
                     </p>
                     <p className="text-center text-xs text-gray-500">
-                        <Link href="/verify" className="hover:underline">Verify an ORIES certificate</Link>
+                        <Link href="/verify" className="hover:underline">Verify a certificate issued by {BRAND.office}</Link>
                     </p>
                 </form>
             </div>
-        </div>
+        </PublicShell>
     );
 }

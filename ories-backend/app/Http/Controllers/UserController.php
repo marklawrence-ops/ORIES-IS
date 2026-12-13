@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Brand;
 use App\Models\User;
 use App\Services\Notifier;
 use App\Support\Like;
@@ -11,7 +12,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 /**
- * Admin Module: ORIES technical/office staff manage accounts and approve self-registrations.
+ * Admin Module: technical and office staff manage accounts and approve self-registrations.
  */
 class UserController extends Controller
 {
@@ -72,7 +73,7 @@ class UserController extends Controller
         abort_unless($user->status === 'pending', 422, 'This account is not awaiting approval.');
 
         $user->update(['status' => 'active', 'email_verified_at' => now()]);
-        $notifier->send($user, 'Account approved', 'Your ORIES-IS account is now active.', '/dashboard');
+        $notifier->send($user, 'Account approved', 'Your '.Brand::short().' account is now active.', '/dashboard');
 
         return response()->json(['message' => 'Account approved.']);
     }

@@ -99,7 +99,7 @@ class MovStorage
             'file' => $file,
         ]);
 
-        abort(503, 'The file could not be saved, so nothing was submitted. Please try again later; if it keeps failing, contact the ORIES technical staff.');
+        abort(503, 'The file could not be saved, so nothing was submitted. Please try again later; if it keeps failing, contact the technical staff.');
     }
 
     private function register(Project $project, ?ProjectUpdate $update, User $user, string $path, string $name, ?string $mimeType, string $source): Attachment

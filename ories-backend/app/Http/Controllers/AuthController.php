@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Brand;
 use App\Models\User;
 use App\Services\Notifier;
 use Illuminate\Http\JsonResponse;
@@ -28,8 +29,8 @@ class AuthController extends Controller
         if ($user->status !== 'active') {
             return response()->json([
                 'message' => $user->status === 'pending'
-                    ? 'Your account is awaiting verification by the ORIES office.'
-                    : 'Your account has been deactivated. Contact the ORIES office.',
+                    ? 'Your account is awaiting verification by '.Brand::office().'.'
+                    : 'Your account has been deactivated. Contact '.Brand::office().'.',
             ], 403);
         }
 
@@ -44,7 +45,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Faculty and non-teaching personnel register themselves; ORIES staff verify the account
+     * Faculty and non-teaching personnel register themselves; office staff verify the account
      * before it can sign in, until the system is connected to the university's main directory.
      */
     public function register(Request $request, Notifier $notifier): JsonResponse
@@ -71,7 +72,7 @@ class AuthController extends Controller
             '/admin/users?status=pending',
         );
 
-        return response()->json(['message' => 'Registration received. You can sign in once the ORIES office verifies your account.'], 201);
+        return response()->json(['message' => 'Registration received. You can sign in once '.Brand::office().' verifies your account.'], 201);
     }
 
     public function me(Request $request): JsonResponse

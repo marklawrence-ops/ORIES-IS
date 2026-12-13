@@ -10,8 +10,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Yearly office targets. The Vice President for ORIES assigns each office's targets; the office's staff and
- * director may raise an assigned target but not lower it, and set their own where none was assigned.
+ * Yearly office targets. Only the Vice President sets them and cascades them to the offices; an office's staff
+ * and director may raise an assigned target but not lower it, and cannot set one that was not assigned.
  */
 class TargetController extends Controller
 {
@@ -45,7 +45,7 @@ class TargetController extends Controller
 
     /**
      * Saves one office's targets for a year. The VP saves assigned targets; office staff and directors save
-     * their own targets, which may not fall below an assigned one.
+     * raised targets, only for assigned indicators and never below the assigned figure.
      */
     public function save(Request $request): JsonResponse
     {
@@ -69,7 +69,9 @@ class TargetController extends Controller
             foreach ($metrics as $metric) {
                 $value = $data['targets'][$metric] ?? null;
                 $assigned = $existing->get($metric)?->assigned_value;
-                if ($assigned !== null && $value !== null && $value < $assigned) {
+                if ($assigned === null && $value !== null) {
+                    $errors["targets.$metric"] = 'No target has been assigned for '.Target::label($metric, $office).' yet. Only the Vice President can set it.';
+                } elseif ($assigned !== null && $value !== null && $value < $assigned) {
                     $errors["targets.$metric"] = Target::label($metric, $office)." cannot be lower than the Vice President's target of $assigned.";
                 }
             }

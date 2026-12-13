@@ -12,6 +12,7 @@ import ReviewPanel from '@/components/ReviewPanel';
 import StageTracker from '@/components/StageTracker';
 import { UpdateDetails } from '@/components/UpdateDetails';
 import { Alert, Badge, Button, ButtonLink, Card, DeadlineBadge, Field, Input, Loading, Modal, OfficeBadge, Select, StageBadge, Textarea, VerificationBadge } from '@/components/ui';
+import { BRAND } from '@/lib/brand';
 
 export default function ProjectDetailPage() {
     const { id } = useParams<{ id: string }>();
@@ -86,7 +87,7 @@ export default function ProjectDetailPage() {
             {pending && permissions.is_involved && !permissions.can_verify && (
                 <Alert tone="blue">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span>“{pending.summary}” is awaiting verification by the ORIES {project.office} office. The record changes once it is verified.</span>
+                        <span>“{pending.summary}” is awaiting verification by {BRAND.office}. The record changes once it is verified.</span>
                         {permissions.can_withdraw && (
                             <Button variant="secondary" disabled={withdrawing} onClick={withdraw}>{withdrawing ? 'Withdrawing…' : 'Withdraw submission'}</Button>
                         )}
@@ -163,7 +164,7 @@ export default function ProjectDetailPage() {
                                         <span className="font-medium text-gray-900">{u.summary}</span>
                                         <VerificationBadge status={u.status} />
                                     </div>
-                                    <p className="text-xs text-gray-500">Submitted {formatDate(u.created_at, true)} by {u.submitter?.name}{u.reviewed_at && ` · reviewed ${formatDate(u.reviewed_at, true)} by ${u.reviewer?.name ?? 'ORIES'}`}</p>
+                                    <p className="text-xs text-gray-500">Submitted {formatDate(u.created_at, true)} by {u.submitter?.name}{u.reviewed_at && ` · reviewed ${formatDate(u.reviewed_at, true)} by ${u.reviewer?.name ?? BRAND.officeName}`}</p>
                                     <div className="mt-2 space-y-2">
                                         <UpdateDetails update={u} />
                                         {u.review_remarks && <p className="rounded bg-gray-50 px-3 py-2 text-sm text-gray-700"><span className="font-medium">Reviewer remarks:</span> {u.review_remarks}</p>}
@@ -175,7 +176,7 @@ export default function ProjectDetailPage() {
                         </ol>
                         {data.imported_attachments.length > 0 && (
                             <div className="mt-4">
-                                <p className="mb-1 text-sm font-medium text-gray-700">Files imported from Google Drive by ORIES staff</p>
+                                <p className="mb-1 text-sm font-medium text-gray-700">Files imported from Google Drive by {BRAND.staff}</p>
                                 <AttachmentList attachments={data.imported_attachments} />
                             </div>
                         )}

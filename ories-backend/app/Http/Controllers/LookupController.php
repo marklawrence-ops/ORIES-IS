@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\ProjectOutcome;
 use App\Models\Target;
 use App\Models\User;
+use App\Support\Brand;
 use App\Support\Like;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ class LookupController extends Controller
     public function index(): JsonResponse
     {
         return response()->json([
+            'brand' => Brand::toArray(),
             'campuses' => Campus::with('units:id,campus_id,name,code,type')->orderBy('id')->get(['id', 'name', 'code']),
             'offices' => User::offices(),
             'roles' => User::ROLES,

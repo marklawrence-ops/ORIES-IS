@@ -50,7 +50,7 @@ class DatabaseSeeder extends Seeder
             ['staff.research@evsu.edu.ph', 'Joanna R. Dela Peña', 'staff', 'research', 'Research Office Staff', null],
             ['staff.innovation@evsu.edu.ph', 'Kevin L. Abarca', 'staff', 'innovation', 'Innovation Office Staff', null],
             ['staff.extension@evsu.edu.ph', 'Maricel T. Obando', 'staff', 'extension', 'Extension Office Staff', null],
-            ['admin@evsu.edu.ph', 'ORIES Technical Staff', 'staff', null, 'Technical Staff / System Administrator', null],
+            ['admin@evsu.edu.ph', 'Technical Staff', 'staff', null, 'Technical Staff / System Administrator', null],
             ['head@evsu.edu.ph', 'Engr. Victor P. Lagunzad', 'head', null, 'Dean, College of Engineering', $coe->id],
             ['faculty@evsu.edu.ph', 'Engr. Andrea C. Bautista', 'faculty', null, 'Instructor I', $coe->id],
         ];

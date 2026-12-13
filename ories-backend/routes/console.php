@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\DuplicateTitleChecker;
 use App\Services\GoogleDrive;
 use App\Services\Notifier;
+use App\Support\Brand;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -213,6 +214,27 @@ Artisan::command('ories:evaluate-crosscheck {file=database/data/crosscheck_valid
         }
     }
 })->purpose('Evaluate the Crosschecking Module against a labeled set of title pairs');
+
+// Renames the seeded demonstration text to the installation's brand (config('ories.brand')). Only the exact
+// seeded strings change; accounts and records people created are untouched. Safe to run more than once.
+Artisan::command('ories:apply-brand', function () {
+    $admin = User::whereIn('name', ['ORIES Technical Staff', 'Technical Staff'])->where('email', 'admin@evsu.edu.ph')
+        ->update(['name' => 'Technical Staff']);
+
+    $records = 0;
+    foreach (['ORIES-IS', 'ORIS'] as $old) {
+        $prefix = 'Fictional demonstration record for the '.$old.': ';
+        if ($old === Brand::short()) {
+            continue;
+        }
+        Project::where('abstract', 'like', $prefix.'%')->get(['id', 'abstract'])->each(function (Project $project) use ($prefix, &$records) {
+            $project->forceFill(['abstract' => 'Fictional demonstration record for the '.Brand::short().': '.substr($project->abstract, strlen($prefix))])->saveQuietly();
+            $records++;
+        });
+    }
+
+    $this->info("Brand: ".Brand::short().". Renamed the seeded administrator ($admin) and $records demonstration record(s).");
+})->purpose('Rename the seeded demonstration text to the configured brand');
 
 Schedule::command('ories:remind-stale')->weeklyOn(1, '8:00');
 Schedule::command('ories:remind-deadlines')->weeklyOn(1, '8:00');

@@ -17,11 +17,10 @@ interface NavItem {
     adminOnly?: boolean;
 }
 
-// Labels are written as hashtags in the top bar: "My Records" becomes "#MyRecords"
 const NAV: NavItem[] = [
     { href: '/dashboard', label: 'Dashboard' },
     { href: '/projects?scope=mine', label: 'My Records', roles: ['faculty', 'head'] },
-    { href: '/projects/new', label: 'Submit A Proposal', roles: ['faculty', 'head'] },
+    { href: '/projects/new', label: 'Submit a Proposal', roles: ['faculty', 'head'] },
     { href: '/projects', label: 'Search Records' },
     { href: '/verification', label: 'Verification', roles: ['staff', 'director'] },
     { href: '/certificates', label: 'Certificates' },
@@ -35,8 +34,6 @@ const ADMIN: NavItem[] = [
     { href: '/admin/targets', label: 'Office Targets', roles: ['staff', 'director', 'vp'] },
     { href: '/admin/storage', label: 'Storage & Drive Import', roles: ['staff'] },
 ];
-
-const hashtag = (label: string) => `#${label.replace(/[^A-Za-z0-9]/g, '')}`;
 
 export default function AppShell({ children }: { children: ReactNode }) {
     const { user, logout, hasRole } = useAuth();
@@ -65,7 +62,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             href={item.href}
             className={`nav-pill ${block ? 'block' : ''} ${isActive(item.href) ? 'nav-pill-active' : ''}`}
         >
-            {hashtag(item.label)}
+            {item.label}
         </Link>
     );
 
@@ -82,7 +79,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                     </Link>
                     <span className="topbar-divider hidden h-8 w-px xl:block" />
 
-                    <nav className="no-scrollbar hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto xl:flex" aria-label="Main">
+                    <nav className="hidden min-w-0 flex-1 items-center justify-center gap-1 xl:flex" aria-label="Main">
                         {nav.map((item) => pill(item))}
                         {admin.length > 0 && <AdminMenu items={admin} active={admin.some((i) => isActive(i.href))} render={(i) => pill(i, true)} />}
                     </nav>
@@ -112,7 +109,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
                         <div className="grid gap-1 sm:grid-cols-2">
                             {nav.map((item) => pill(item, true))}
                             {admin.map((item) => pill(item, true))}
-                            <button onClick={logout} className="nav-pill block text-left sm:hidden">#LogOut</button>
+                            <button onClick={logout} className="nav-pill block text-left sm:hidden">Log out</button>
                         </div>
                     </div>
                 )}
@@ -135,7 +132,7 @@ function AdminMenu({ items, active, render }: { items: NavItem[]; active: boolea
 
     return (
         <div ref={ref} className="relative">
-            <button onClick={() => setOpen(!open)} className={`nav-pill ${active ? 'nav-pill-active' : ''}`} aria-expanded={open}>#Admin ▾</button>
+            <button onClick={() => setOpen(!open)} className={`nav-pill ${active ? 'nav-pill-active' : ''}`} aria-expanded={open}>Admin ▾</button>
             {open && (
                 <div className="popover absolute right-0 z-40 mt-2 w-56 p-2" onClick={() => setOpen(false)}>
                     {items.map((item) => render(item))}

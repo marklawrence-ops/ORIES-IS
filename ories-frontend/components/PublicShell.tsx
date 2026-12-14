@@ -20,9 +20,9 @@ export default function PublicShell({ children, active }: { children: ReactNode;
                     </span>
                 </Link>
                 <nav className="ml-auto flex items-center gap-1">
-                    {link('/', '#SignIn', 'signin')}
-                    {link('/register', '#Register', 'register')}
-                    <span className="hidden sm:inline">{link('/verify', '#VerifyACertificate', 'verify')}</span>
+                    {link('/', 'Sign In', 'signin')}
+                    {link('/register', 'Register', 'register')}
+                    <span className="hidden sm:inline">{link('/verify', 'Verify a Certificate', 'verify')}</span>
                 </nav>
             </header>
             {children}

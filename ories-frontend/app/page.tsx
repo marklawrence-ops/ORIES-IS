@@ -10,7 +10,7 @@ import { Alert, Button, Eyebrow, Field, Input } from '@/components/ui';
 import { officeWork } from '@/lib/format';
 import { useLookups } from '@/lib/hooks';
 
-const CAMPUSES = ['Tacloban', 'Burauen', 'Carigara', 'Dulag', 'Ormoc', 'Tanauan'];
+const CAMPUSES = ['Main', 'Burauen', 'Carigara', 'Dulag', 'Ormoc', 'Tanauan'];
 
 export default function LoginPage() {
     const router = useRouter();

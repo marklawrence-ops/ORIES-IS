@@ -16,7 +16,8 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $campuses = [
-            ['Tacloban (Main)', 'TAC', [
+            // The main campus, in Tacloban City; "Main" already means Tacloban at EVSU
+            ['Main', 'TAC', [
                 ['College of Engineering', 'COE'],
                 ['College of Architecture and Allied Discipline', 'CAAD'],
                 ['College of Arts and Sciences', 'CAS'],
@@ -32,7 +33,8 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($campuses as [$name, $code, $units]) {
-            $campus = Campus::updateOrCreate(['name' => $name], ['code' => $code]);
+            // Matched by code, so a renamed campus is updated rather than added again
+            $campus = Campus::updateOrCreate(['code' => $code], ['name' => $name]);
             foreach ($units as [$unitName, $unitCode]) {
                 Unit::updateOrCreate(['campus_id' => $campus->id, 'name' => $unitName], ['code' => $unitCode, 'type' => 'college']);
             }
